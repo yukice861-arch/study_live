@@ -225,7 +225,7 @@ body[data-tab="coach"] #fab{display:none}
 <div class="sheet" id="settingsSheet">
   <div class="panel">
     <h3>設定・データ</h3>
-    <p class="small" id="versionLine">COMPOUND バージョン 10.1（ビルド 28）</p>
+    <p class="small" id="versionLine">COMPOUND バージョン 11.0（ビルド 29）</p>
     <label>AIプロバイダ（分析に使う実AI）</label>
     <select id="setProvider"><option value="">未接続（記録・閲覧・タスクは使えます）</option><option value="gemini">Google Gemini（無料枠）</option><option value="groq">Groq（無料枠）</option></select>
     <label>APIキー（端末内にのみ保存。書き出しには含まれません）</label>
@@ -278,7 +278,7 @@ v.metrics=(v.metrics||[]).filter(function(m){return m&&typeof m.name==='string'&
 v.metrics.forEach(function(m){if(m.name==='睡眠時間'&&m.unit==='分'){m.value=Math.round(m.value/6)/10;m.unit='時間'}if(m.name==='睡眠時間'&&m.unit==='h')m.unit='時間';});
 if(v.traits!==undefined&&!Array.isArray(v.traits))errors.push('traits must be array');
 if(v.needs!==undefined&&!Array.isArray(v.needs))errors.push('needs must be array');
-if(v.traits===undefined)v.traits=[];if(v.needs===undefined)v.needs=[];if(v.traitCounters===undefined)v.traitCounters=[];if(!Array.isArray(v.traitCounters))errors.push('traitCounters must be array');
+if(v.traits===undefined)v.traits=[];if(v.needs===undefined)v.needs=[];if(v.traitCounters===undefined)v.traitCounters=[];if(v.taskUpdates===undefined)v.taskUpdates=[];if(!Array.isArray(v.taskUpdates))v.taskUpdates=[];v.taskUpdates=v.taskUpdates.filter(function(u){return u&&typeof u.text==='string'&&u.text.trim()&&(u.action==='cancel'||u.action==='done')});if(!Array.isArray(v.traitCounters))errors.push('traitCounters must be array');
 (v.experiences||[]).forEach(function(e,i){
 if(!e||typeof e.text!=='string'||!e.text.trim())errors.push('experiences['+i+'].text missing');
 if(e&&EXP_KINDS.indexOf(e.kind)<0)errors.push('experiences['+i+'].kind invalid: '+e.kind);
@@ -302,10 +302,12 @@ return 'あなたは個人の成長記録を分析するAIです。以下の原�
 +'5. 明日のToDoや将来の行動は due を tomorrow|later、本日中のものは today と推定する。曖昧なら later。\n'
 +'6. verifications には「明日以降に確認すべきこと」を本人の状況に即して書く。\n'
 +'7. traits には本人の特性候補を出す。ただし一回だけの感情・出来事から性格を断定しない。その日の気分や疲労は特性に含めない。カテゴリは A認知 B感情 C能力 D価値観 E動機 F行動 G対人 H学習 I対話 J身体・生活 のいずれか。本人が自分の特性を明示的に述べた場合のみ stated:true を付ける。\n'
++'9. 既存の予定への変更（取り消し・やめる・延期の確定・完了の報告）が明確に述べられている場合のみ、taskUpdates に {"action":"cancel"または"done","text":"対象の予定を指す言葉"} を入れる。曖昧な場合は入れない。\n'
++'10. 「〜したい」「〜できたらいい」だけの願望は確定した予定ではないので userActions に入れず、insights に願望として記録する。「明日〜する」「〜することにした」など意思が明確なものだけを userActions に入れる。\n'
 +'8. needs には本人がこの発言で求めている対応を推定する: listen(聞いてほしい) empathize(共感) organize(整理) analyze(客観分析) cause(原因特定) solve(解決策) plan(行動計画) tough(率直な指摘) encourage(励まし) record_only(記録のみ)。確信が持てない場合は空配列にする。\n'
 +'titleには、この記録の意味を保持した自然な日本語の短い見出し（30字以内、文字起こしの断片の切り貼りではなく内容を要約した文）を必ず入れる。原文は変更しない。\n'
 +'出力JSON形式:\n'
-+'{"title":"記録の見出し","traits":[{"category":"F","text":"特性候補","basis":"根拠","stated":false}],"needs":["analyze"],"experiences":[{"kind":"mistake","text":"...","category":"仕事","module":"career","sourceQuote":"原文の該当部分"}],"insights":["気づき"],"hypotheses":[{"text":"原因仮説","basis":"根拠"}],"learnings":[{"text":"学び","category":"営業"}],"userActions":[{"text":"本人が述べた行動","due":"tomorrow","category":"仕事","module":"career","minutes":30}],"metrics":[{"name":"睡眠時間","value":5,"unit":"時間"}],"traitCounters":[],"aiSuggestions":[{"text":"AIの追加提案","reason":"理由"}],"skills":["関連スキル"],"verifications":["翌日の検証項目"]}\n'
++'{"title":"記録の見出し","traits":[{"category":"F","text":"特性候補","basis":"根拠","stated":false}],"needs":["analyze"],"experiences":[{"kind":"mistake","text":"...","category":"仕事","module":"career","sourceQuote":"原文の該当部分"}],"insights":["気づき"],"hypotheses":[{"text":"原因仮説","basis":"根拠"}],"learnings":[{"text":"学び","category":"営業"}],"userActions":[{"text":"本人が述べた行動","due":"tomorrow","category":"仕事","module":"career","minutes":30}],"metrics":[{"name":"睡眠時間","value":5,"unit":"時間"}],"traitCounters":[],"taskUpdates":[],"aiSuggestions":[{"text":"AIの追加提案","reason":"理由"}],"skills":["関連スキル"],"verifications":["翌日の検証項目"]}\n'
 +ctx+'\n\n'+rawText;
 }
 
@@ -688,7 +690,10 @@ db.entries.forEach(function(e){if(e.structured){var joined=e.rawText;if(bigramSi
 return hits.slice(-5);
 }
 async function structureEntry(entry){
-var prompt=buildStructurePrompt(entry.rawText,relatedContext(entry.rawText));
+var _ctx=relatedContext(entry.rawText);
+adaptationDirectives(db).forEach(function(d){_ctx.push({date:'提案の方針',text:d})});
+(db.feedback||[]).filter(function(f){return f.kind==='not_fit'||f.kind==='too_tough'}).slice(-3).forEach(function(f){_ctx.push({date:'見送られた提案',text:f.targetText+'（評価：'+(f.kind==='not_fit'?'合わなかった':'厳しすぎた')+'）。似た提案は繰り返さないこと'})});
+var prompt=buildStructurePrompt(entry.rawText,_ctx);
 var out=await callAI(prompt,'記録のAI分析');
 var parsed;try{parsed=JSON.parse(out)}catch(e){var m=out.match(/\{[\s\S]*\}/);if(!m)throw new Error('AI応答がJSONではありませんでした');parsed=JSON.parse(m[0])}
 var v=validateStructured(parsed);if(!v.ok)throw new Error('分析結果の検証に失敗: '+v.errors.join(', '));
@@ -710,6 +715,13 @@ var text=typeof l==='string'?l:l.text,cat=(typeof l==='object'&&l.category)||'�
 if(db.principles.some(function(p){return p.text===text}))return;
 db.principles.push({id:uid(),text:text,category:cat,status:'仮説',evidenceEntryIds:[entry.id],history:[{date:base,note:'記録から抽出'}]});
 });
+(s.taskUpdates||[]).forEach(function(u){
+var best=null,bs=0;
+db.tasks.forEach(function(t){if(t.done)return;var sc=(t.text.indexOf(u.text)>=0||u.text.indexOf(t.text)>=0)?0.9:bigramSim(t.text,u.text);if(sc>bs){bs=sc;best=t}});
+if(best&&bs>0.25){
+if(u.action==='cancel'){(db.cancelledTasks=db.cancelledTasks||[]).push({text:best.text,dueDate:best.dueDate,cancelledAt:base,fromEntryId:entry.id});db.tasks=db.tasks.filter(function(t){return t.id!==best.id})}
+else if(u.action==='done'){best.done=true}
+}});
 }
 
 /* ---------- Rendering ---------- */
@@ -968,8 +980,9 @@ return h}
 function showEntry(id){var e=db.entries.find(function(x){return x.id===id});if(!e)return;currentTab='record';render();window.scrollTo(0,0);alert('記録 '+e.date+' の原文は「記録」タブにあります：\n\n'+e.rawText)}
 function showToast(msg,undoFn){var old=document.getElementById('toast');if(old)old.remove();var t=document.createElement('div');t.id='toast';t.className='toast';t.innerHTML='<span>'+msg+'</span>'+(undoFn?'<button id="toastUndo">元に戻す</button>':'');document.body.appendChild(t);if(undoFn)document.getElementById('toastUndo').onclick=function(){undoFn();t.remove()};setTimeout(function(){if(t.parentNode)t.remove()},5200)}
 function showActionSheet(title,actions){var old=document.getElementById('actionSheet');if(old)old.remove();var w=document.createElement('div');w.id='actionSheet';w.className='sheetwrap';w.innerHTML='<div class="sheet"><h3>'+title+'</h3>'+actions.map(function(a,i){return '<button class="'+(a.danger?'danger':'')+'" data-as="'+i+'" style="width:100%;margin-top:8px">'+a.label+'</button>'}).join('')+'<button class="ghost" data-as="-1" style="width:100%;margin-top:8px">閉じる</button></div>';document.body.appendChild(w);w.addEventListener('click',function(ev){var b=ev.target.closest('[data-as]');if(!b)return;var i=Number(b.dataset.as);w.remove();if(i>=0&&actions[i].fn)actions[i].fn()})}
+function convoActions(x){var t=x.m.text;var acts=[['todo','提案をToDoにする',0],['plan','明日の計画へ',/明日|あした|計画/.test(t)?3:0],['decision','意思決定として保存',/決め|決断|選ぶ|判断/.test(t)?3:0],['book','教科書に追加',/原則|コツ|習慣|ポイント/.test(t)?3:0]];acts.sort(function(a,b){return b[2]-a[2]});return acts.map(function(a,i){return '<button class="ghost'+(i===0&&a[2]>0?' strong':'')+'" data-convo-'+a[0]+'="'+x.i+'">'+a[1]+'</button>'}).join('')}
 function bindCommon(m){
-m.querySelectorAll('[data-askcoach]').forEach(function(b){b.onclick=function(){currentTab='coach';render();var q=document.getElementById('coachQ');if(q){q.value='最近の記録と分析を見て、今の私に合った次の一手を提案してください';q.focus()}}});
+m.querySelectorAll('[data-askcoach]').forEach(function(b){b.onclick=function(){currentTab='coach';render();var q=document.getElementById('chInput');if(q){q.value='最近の記録と分析を見て、今の私に合った次の一手を提案してください';q.focus()}}});
 m.querySelectorAll('[data-opensettings]').forEach(function(b){b.onclick=function(){document.getElementById('btnSettings').click()}});
 m.querySelectorAll('[data-night]').forEach(function(b){b.onclick=function(){openSheet('recSheet')}});
 m.querySelectorAll('[data-fabgo]').forEach(function(b){b.onclick=function(){var f=document.getElementById('fab');if(f)f.click()}});
@@ -988,15 +1001,15 @@ m.querySelectorAll('[data-verify-yes],[data-verify-no]').forEach(function(b){b.o
 m.querySelectorAll('[data-delentry]').forEach(function(b){b.onclick=function(){if(!confirm('この記録と、そこから作られたタスク・知識の紐づけを削除しますか？'))return;var id=b.dataset.delentry;var del=db.entries.find(function(e){return e.id===id});if(del&&del.audioId)idbDeleteAudio(del.audioId);cascadeDeleteEntry(db,id);
 db.entries=db.entries.filter(function(e){return e.id!==id});db.tasks=db.tasks.filter(function(t){return t.rawEntryId!==id});saveDB();render()}});
 m.querySelectorAll('[data-structure]').forEach(function(b){b.onclick=async function(){var e=db.entries.find(function(x){return x.id===b.dataset.structure});if(!e)return;b.disabled=true;b.textContent='AIが分析中…（意味理解・分類・原因分析・改善策）';try{await structureEntry(e)}catch(err){e.status='ai_failed';saveDB();alert('AI分析に失敗しました。原文は無事です。\n'+err.message)}render()}});
-m.querySelectorAll('[data-adopt]').forEach(function(b){b.onclick=function(){var parts=b.dataset.adopt.split(':');var e=db.entries.find(function(x){return x.id===parts[0]});var sug=e.structured.aiSuggestions[Number(parts[1])];db.tasks.push({id:uid(),text:sug.text,due:'tomorrow',dueDate:addDays(todayStr(),1),done:false,origin:'ai_adopted',rawEntryId:e.id,createdDate:todayStr()});saveDB();alert('明日のタスクに追加しました');render()}});
+m.querySelectorAll('[data-adopt]').forEach(function(b){b.onclick=function(){var parts=b.dataset.adopt.split(':');var e=db.entries.find(function(x){return x.id===parts[0]});var sug=e.structured.aiSuggestions[Number(parts[1])];sug.adopted=true;db.tasks.push({id:uid(),text:sug.text,due:'tomorrow',dueDate:addDays(todayStr(),1),done:false,origin:'ai_adopted',rawEntryId:e.id,createdDate:todayStr()});saveDB();alert('明日のタスクに追加しました');render()}});
 var ep=m.querySelector('#btnEnablePI');if(ep)ep.onclick=function(){db.settings.personalAnalysis=true;saveDB();alert('人物分析を有効にしました。次回のAI分析から特性の仮説が貯まります。いつでも設定から停止できます。');render()};
 m.querySelectorAll('[data-audio]').forEach(function(a){idbGetAudio(a.dataset.audio).then(function(b){if(b)a.src=URL.createObjectURL(b)})});
 m.querySelectorAll('[data-transcribe]').forEach(function(b){b.onclick=async function(){var e=db.entries.find(function(x){return x.id===b.dataset.transcribe});b.disabled=true;b.textContent='文字起こし中…';try{await transcribeEntryAudio(e);await autoStructure(e);showDone(e)}catch(err){alert('文字起こしに失敗しました：'+err.message)}render()}});
-m.querySelectorAll('[data-openentry]').forEach(function(b){var timer=null;b.addEventListener('touchstart',function(){timer=setTimeout(function(){var e=db.entries.find(function(x){return x.id===b.dataset.openentry});if(!e)return;showActionSheet('この記録への操作',[{label:'詳細を開く',fn:function(){window.__openEntry=e.id;render();window.scrollTo(0,0)}},{label:e.excluded?'分析対象に戻す':'分析対象から除外する',fn:function(){e.excluded=!e.excluded;saveDB();render();showToast(e.excluded?'分析対象から外しました':'分析対象に戻しました')}},{label:'削除する',danger:true,fn:function(){if(confirm('この記録と、そこから生まれた関連情報を削除します。よろしいですか？')){cascadeDeleteEntry(db,e.id);saveDB();render();showToast('削除しました')}}}])},560)},{passive:true});['touchend','touchmove','touchcancel'].forEach(function(ev){b.addEventListener(ev,function(){if(timer)clearTimeout(timer)},{passive:true})})});
+m.querySelectorAll('[data-openentry]').forEach(function(b){var timer=null;b.addEventListener('touchstart',function(){timer=setTimeout(function(){var e=db.entries.find(function(x){return x.id===b.dataset.openentry});if(!e)return;showActionSheet('この記録への操作',[{label:'詳細を開く',fn:function(){window.__openEntry=e.id;render();window.scrollTo(0,0)}},{label:e.excluded?'分析対象に戻す':'分析対象から除外する',fn:function(){e.excluded=!e.excluded;saveDB();render();showToast(e.excluded?'分析対象から外しました':'分析対象に戻しました')}},{label:'削除する',danger:true,fn:function(){if(confirm('この記録と、そこから生まれた関連情報を削除します。よろしいですか？')){cascadeDeleteEntry(db,e.id);db.entries=db.entries.filter(function(x){return x.id!==e.id});db.tasks=db.tasks.filter(function(t){return t.rawEntryId!==e.id});saveDB();render();showToast('削除しました')}}}])},560)},{passive:true});['touchend','touchmove','touchcancel'].forEach(function(ev){b.addEventListener(ev,function(){if(timer)clearTimeout(timer)},{passive:true})})});
 m.querySelectorAll('[data-goal-link]').forEach(function(b){b.onclick=function(){var e=db.entries.find(function(x){return x.id===b.dataset.goalLink});var sel=m.querySelector('[data-goal-sel="'+e.id+'"]');if(!sel||!sel.value)return;e.goalIds=e.goalIds||[];if(e.goalIds.indexOf(sel.value)<0)e.goalIds.push(sel.value);saveDB();render()}});
 m.querySelectorAll('[data-goal-unlink]').forEach(function(b){b.onclick=function(ev){ev.preventDefault();var parts=b.dataset.goalUnlink.split(':');var e=db.entries.find(function(x){return x.id===parts[0]});e.goalIds=(e.goalIds||[]).filter(function(id){return id!==parts[1]});saveDB();render()}});
 m.querySelectorAll('[data-open-similar]').forEach(function(b){b.onclick=function(){window.__openEntry=b.dataset.openSimilar;render();window.scrollTo(0,0)}});
-m.querySelectorAll('[data-unsuspect]').forEach(function(b){b.onclick=function(){var e=db.entries.find(function(x){return x.id===b.dataset.unsuspect});e.suspect=false;saveDB();render()}});m.querySelectorAll('[data-delentry]').forEach(function(b){b.onclick=function(){if(!confirm('この記録を削除しますか？'))return;var e=db.entries.find(function(x){return x.id===b.dataset.delentry});cascadeDeleteEntry(e.id);window.__openEntry=null;saveDB();render();showToast('記録を削除しました')}});m.querySelectorAll('[data-exclude]').forEach(function(b){b.onclick=function(){var e=db.entries.find(function(x){return x.id===b.dataset.exclude});e.excluded=!e.excluded;saveDB();render()}});
+m.querySelectorAll('[data-unsuspect]').forEach(function(b){b.onclick=function(){var e=db.entries.find(function(x){return x.id===b.dataset.unsuspect});e.suspect=false;saveDB();render()}});m.querySelectorAll('[data-delentry]').forEach(function(b){b.onclick=function(){if(!confirm('この記録を削除しますか？'))return;var e=db.entries.find(function(x){return x.id===b.dataset.delentry});if(!e)return;if(e.audioId)idbDeleteAudio(e.audioId);cascadeDeleteEntry(db,e.id);db.entries=db.entries.filter(function(x){return x.id!==e.id});db.tasks=db.tasks.filter(function(t){return t.rawEntryId!==e.id});window.__openEntry=null;saveDB();render();showToast('記録を削除しました')}});m.querySelectorAll('[data-exclude]').forEach(function(b){b.onclick=function(){var e=db.entries.find(function(x){return x.id===b.dataset.exclude});e.excluded=!e.excluded;saveDB();render()}});
 m.querySelectorAll('[data-fb]').forEach(function(b){b.onclick=function(){var parts=b.dataset.fb.split(':');var e=db.entries.find(function(x){return x.id===parts[1]});var sug=e.structured.aiSuggestions[Number(parts[2])];applyFeedback(db,{id:uid(),date:todayStr(),kind:parts[0],targetText:sug.text});saveDB();alert('フィードバックを記録しました。AIの提案の仕方（口調・具体性）に反映されます。');render()}});
 m.querySelectorAll('[data-tagree]').forEach(function(b){b.onclick=function(){userTraitAction(db,b.dataset.tagree,'agree');saveDB();render()}});
 m.querySelectorAll('[data-tdeny]').forEach(function(b){b.onclick=function(){if(confirm('この特性は違いますか？今後、助言やコーチに一切使われなくなります。')){userTraitAction(db,b.dataset.tdeny,'deny');saveDB();render()}}});
@@ -1016,9 +1029,8 @@ m.querySelectorAll('[data-gap-skip]').forEach(function(b){b.onclick=function(){d
 m.querySelectorAll('[data-gap-answer]').forEach(function(b){b.onclick=function(){db.dismissedGaps[b.dataset.gapAnswer]=todayStr();saveDB();openSheet('recSheet')}});
 m.querySelectorAll('[data-decision-result]').forEach(function(b){b.onclick=function(){var d=db.decisions.find(function(x){return x.id===b.dataset.decisionResult});var v=prompt('この意思決定の結果はどうでしたか？');if(v&&v.trim()){d.outcome=v.trim();saveDB();render()}}});
 m.querySelectorAll('[data-delgoal]').forEach(function(b){b.onclick=function(){db.goals.splice(Number(b.dataset.delgoal),1);saveDB();render()}});
-var cm=m.querySelector('#btnCoachMic');if(cm)cm.onclick=function(){var msg=m.querySelector('#coachMicMsg');if(!SR){msg.textContent='このブラウザでは音声認識が使えません。録音メモ（🎙）で話して記録してください。';return}try{var r=new SR();r.lang='ja-JP';r.interimResults=false;r.onresult=function(ev){m.querySelector('#coachQ').value=ev.results[0][0].transcript;msg.textContent='聞き取りました。そのまま「聞く」を押してください。'};r.onerror=function(ev){msg.textContent=ev.error==='service-not-allowed'?'この端末の音声認識サービスが応答しませんでした（iPhoneのSafariで起きることがあります）。キーボードのマイク入力か、🎙録音メモをお使いください。':'音声認識エラー: '+ev.error};r.start();msg.textContent='聞き取り中…話してください'}catch(e){msg.textContent='音声認識を開始できませんでした'}};
-var cs=m.querySelector('#btnCoachStop');if(cs)cs.onclick=function(){if(window.speechSynthesis)speechSynthesis.cancel()};
-function convoActions(x){var t=x.m.text;var acts=[['todo','提案をToDoにする',0],['plan','明日の計画へ',/明日|あした|計画/.test(t)?3:0],['decision','意思決定として保存',/決め|決断|選ぶ|判断/.test(t)?3:0],['book','教科書に追加',/原則|コツ|習慣|ポイント/.test(t)?3:0]];acts.sort(function(a,b){return b[2]-a[2]});return acts.map(function(a,i){return '<button class="ghost'+(i===0&&a[2]>0?' strong':'')+'" data-convo-'+a[0]+'="'+x.i+'">'+a[1]+'</button>'}).join('')}
+
+
 async function sendCoach(q){
 if(!q||window.__chBusy)return;db.coachLog.push({role:'user',text:q,ts:Date.now()});saveDB();
 if(!aiConfigured()){db.coachLog.push({role:'ai',kind:'general',text:'AIが未接続のため回答できません。設定から無料のAPIキーを接続してください（記録・タスク・分析は接続なしでも使えます）。',ts:Date.now()});saveDB();render();return}
@@ -1056,23 +1068,7 @@ m.querySelectorAll('[data-convo-decision]').forEach(function(b){b.onclick=functi
 m.querySelectorAll('[data-convo-book]').forEach(function(b){b.onclick=function(){var ai=db.coachLog[Number(b.dataset.convoBook)];if(!ai)return;var t=ai.text.split('\n').map(function(x){return x.trim()}).filter(function(x){return x.length>=6})[0]||ai.text.slice(0,80);db.principles.push({id:uid(),text:t.slice(0,120),category:'一般',status:'仮説',sourceEntryId:null,evidenceEntryIds:[],history:[{date:todayStr(),note:'AI相談から追加（仮説。実践で効果を確認するまで実証済みにはなりません）'}]});saveDB();b.textContent='教科書に追加しました（仮説として）'}});
 m.querySelectorAll('[data-convo-todo]').forEach(function(b){b.onclick=function(){var ai=db.coachLog[Number(b.dataset.convoTodo)];if(!ai)return;var lines=ai.text.split('\n').map(function(x){return x.replace(/^[・\-\d.、)）\s]+/,'').trim()}).filter(function(x){return x.length>=6&&x.length<=80});var added=0;lines.slice(0,5).forEach(function(t){db.tasks.push({id:uid(),text:t,done:false,origin:'ai_adopted',dueDate:addDays(todayStr(),1),module:null,estMin:null,rawEntryId:null});added++});saveDB();b.textContent=added?added+'件を明日のToDoに追加':'変換できる行がありませんでした'}});
 }
-var bc=m.querySelector('#btnCoach');if(bc)bc.onclick=async function(){var q=m.querySelector('#coachQ').value.trim();if(!q)return;var out=m.querySelector('#coachOut');bc.disabled=true;out.innerHTML='<p class="muted">記録を検索しています…</p>';
-var scored=db.entries.map(function(e){return {e:e,s:bigramSim(q,e.rawText)}}).filter(function(x){return x.s>0.03}).sort(function(a,b){return b.s-a.s}).slice(0,6);
-if(!scored.length){out.innerHTML='<p>関連する記録が見つかりませんでした。記録が不足しているため、一般論ではなく「分からない」と答えます。まず記録を増やしてください。</p>';bc.disabled=false;return}
-var refs=scored.map(function(x){return '<p class="small muted">根拠 ['+x.e.date+'] '+esc(x.e.rawText.slice(0,120))+'…</p>'}).join('');
-if(!aiConfigured()){out.innerHTML='<p><b>AI未接続のため、関連記録の検索結果のみ表示します：</b></p>'+refs;bc.disabled=false;return}
-try{var pc=buildCoachContext(db,q,todayStr(),scored.map(function(x){return x.e.id}));var mode=selectResponseMode(pc.needsOfLatest,db.settings.adaptation);
-var masterTxt=pc.master?['価値観: '+(pc.master.values||'未設定'),'ビジョン: '+(pc.master.vision||'未設定'),'制約: '+(pc.master.constraints||'未設定'),'行動原則: '+(pc.master.principles||'未設定'),'AIへの希望: '+(pc.master.aiWishes||'未設定')].join('\n'):'';
-var traitTxt=pc.traits.length?pc.traits.map(function(t){return '- ['+t.category+'/'+t.kind+'/確からしさ'+t.confidence+'/観測'+t.count+'回] '+t.text+(t.usage?'（活用法：'+t.usage+'）':'')}).join('\n'):'（人物分析は未同意または仮説なし。特性を決めつけない）';
-var procTxt=pc.procedures.length?pc.procedures.join('／'):'（まだ実証済みの方法なし）';
-var dirTxt=adaptationDirectives(db).length?adaptationDirectives(db).map(function(x){return '提案方針: '+x}).join('\n'):'';
-var patTxt=pc.patterns&&pc.patterns.length?pc.patterns.map(function(p){return '傾向候補: '+p.text+'（支持'+p.support+'件／反例'+p.counter+'件。因果は断定しない）'}).join('\n'):'';
-var stateTxt=pc.state.length?pc.state.map(function(x){return x.text}).join('／'):'（直近の状態記録なし）';
-var histTxt=COACH_HIST.length?('\n\n\n'+COACH_HIST.map(function(x){return '本人: '+x.q+'\nコーチ: '+x.a}).join('\n')):'';
-var ans=await callAI('あなたは本人の記録だけを根拠に答える個人専属コーチです。一般論で水増しせず、記録にないことは「記録からは分からない」と言ってください。原因や弱点は仮説と明記し、相関と因果を混同しないでください。本人に迎合せず、必要なら別の視点も提示してください。精神疾患の診断はせず、強い不調が続く場合は専門家や現実の支援を勧めてください。\n'+mode.instruction+'\n'+masterTxt+'\n'+patTxt+'\n'+dirTxt+'\n口調:'+db.settings.adaptation.tone+' 具体性:'+db.settings.adaptation.specificity+'（過去のフィードバック:'+(pc.dialogue.feedback.join('、')||'なし')+'）\n\n'+traitTxt+'\n'+procTxt+'\n'+stateTxt+'\n\n'+pc.episodes.map(function(x){return '['+x.date+'] '+x.text}).join('\n')+histTxt+'\n\n'+q,'AIコーチ相談');
-COACH_HIST.push({q:q,a:ans.slice(0,400)});if(COACH_HIST.length>3)COACH_HIST=COACH_HIST.slice(-3);
-if(m.querySelector('#coachVoice')&&m.querySelector('#coachVoice').checked)speakText(ans);
-out.insertAdjacentHTML('beforeend','<p class="muted">応答モード：'+mode.mode+'（直近の記録のニーズ推定に基づく）</p>');out.innerHTML='<p class="small" style="white-space:pre-wrap">'+esc(ans)+'</p><button class="ghost" id="btnSaveConvo" style="margin-top:8px">この相談と回答を記録に残す（長期記憶・人物理解に接続）</button><h2 style="margin-top:10px">根拠となった記録</h2>'+refs;var bsv=m.querySelector('#btnSaveConvo');if(bsv)bsv.onclick=async function(){bsv.disabled=true;var e={id:uid(),createdAt:new Date().toISOString(),date:todayStr(),source:'text',reviewType:'coach',rawText:'\n質問: '+q+'\n回答: '+ans,status:'raw',structured:null};db.entries.push(e);saveDB();bsv.textContent='記録しました';await autoStructure(e)}}catch(err){out.innerHTML='<p>AI応答に失敗しました：'+esc(err.message)+'</p>'+refs}finally{bc.disabled=false}};
+
 }
 
 var COACH_HIST=[];
