@@ -478,20 +478,71 @@ out.insertAdjacentHTML('beforeend','<p class="muted">応答モード：'+mode.mo
 /* ---------- Recording (singleton SpeechRecognition for iOS stability) ---------- */
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var recog=null,recording=false,recFinal='',recTimer=null,recStart=0,recWanted=false;
+var srFailed=false,recMode='speech',mediaRec=null,mediaStream=null,audioChunks=[],pendingAudio=null;
 function ensureRecog(){
 if(!SR)return null;if(recog)return recog;
 recog=new SR();recog.lang='ja-JP';recog.continuous=true;recog.interimResults=true;recog.maxAlternatives=1;
 recog.onresult=function(ev){var interim='';for(var i=ev.resultIndex;i<ev.results.length;i++){var t=ev.results[i][0].transcript;if(ev.results[i].isFinal)recFinal+=t;else interim+=t}
 document.getElementById('recFinal').textContent=recFinal;document.getElementById('recInterim').textContent=interim;
 var bf=document.getElementById('barFinal'),bi=document.getElementById('barInterim');if(bf)bf.textContent=recFinal;if(bi)bi.textContent=interim};
-recog.onerror=function(ev){var bs=document.getElementById('barStatus');if(bs)bs.textContent='エラー: '+ev.error;
-if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){var wasText=recFinal;stopRecUI();syncToTextarea();alert('音声認識を開始できませんでした（'+ev.error+'）。\n・Safariで開いているか確認してください（アプリ内ブラウザでは音声認識が使えない場合があります）\n・マイクの許可を確認してください\n途中までの文字起こしは保持しています。')}
-else{document.getElementById('recStatus').textContent='認識エラー: '+ev.error+'（自動で再開を試みます）'}};
-recog.onend=function(){if(recWanted&&recording){try{recog.start()}catch(e){}}};
+recog.onerror=function(ev){
+if(ev.error==='service-not-allowed'||ev.error==='not-allowed'){srFailed=true;recWanted=false;if(recog)try{recog.stop()}catch(e){}
+if(recording){document.getElementById('barStatus').textContent='音声認識サービスが使えないため、録音モードに切り替えました';startMediaRec()}
+return}
+var bs=document.getElementById('barStatus');if(bs)bs.textContent='認識エラー: '+ev.error+'（自動で再開を試みます）';
+document.getElementById('recStatus').textContent='認識エラー: '+ev.error+'（自動で再開を試みます）'};
+recog.onend=function(){if(recWanted&&recording&&recMode==='speech'){try{recog.start()}catch(e){}}};
 return recog;
 }
+
+function startTimer(){if(recTimer)clearInterval(recTimer);recTimer=setInterval(function(){var sec=Math.floor((Date.now()-recStart)/1000);var label=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);document.getElementById('recTime').textContent=label;document.getElementById('barTime').textContent=label},500)}
+function startMediaRec(){
+recMode='media';audioChunks=[];
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){stopRecUI();alert('この端末では録音も利用できませんでした。マイクの許可を確認してください。テキスト入力欄では、キーボードのマイクボタン（iPhone標準の音声入力）も使えます。');openSheet('recSheet');return}
+navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+mediaStream=stream;
+var mime='';['audio/mp4','audio/webm','audio/ogg'].forEach(function(mt){if(!mime&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(mt))mime=mt});
+mediaRec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+mediaRec.ondataavailable=function(ev){if(ev.data&&ev.data.size)audioChunks.push(ev.data)};
+mediaRec.onstop=onMediaStopped;
+mediaRec.start(1000);
+document.getElementById('barStatus').textContent='録音モードで録音中（停止するとAIが文字起こしします）';
+}).catch(function(err){stopRecUI();alert('マイクを使えませんでした（'+err.name+'）。Safariの設定でマイク許可を確認してください。テキスト入力欄ではキーボードのマイクボタン（iPhone標準の音声入力）も使えます。');openSheet('recSheet')});
+}
+function onMediaStopped(){
+if(mediaStream){mediaStream.getTracks().forEach(function(t){t.stop()});mediaStream=null}
+if(recCancelFlag){recCancelFlag=false;return}
+var type=(mediaRec&&mediaRec.mimeType)||'audio/mp4';
+pendingAudio=new Blob(audioChunks,{type:type});
+finishToSheet('録音が終わりました。');
+transcribePending();
+}
+async function transcribePending(){
+if(!pendingAudio)return;
+var vs=document.getElementById('voiceSupport');
+if(!aiConfigured()){vs.textContent='録音は保持しています。AI未接続のため文字起こしできません。設定でGroqまたはGeminiの無料キーを接続すると、この録音を文字起こしできます（接続後に「原文を保存」の上の欄で再試行できます）。当面はキーボードのマイクボタンでも入力できます。';return}
+vs.textContent='AIが文字起こし中…';
+try{var text=await transcribeAudio(pendingAudio);document.getElementById('inpText').value=text;pendingAudio=null;vs.textContent='文字起こしが完了しました。内容を確認・編集して保存してください。'}
+catch(err){vs.textContent='文字起こしに失敗しました（'+err.message+'）。録音は保持しているので、時間をおいて保存ボタンの前に再度お試しください。'}
+}
+async function transcribeAudio(blob){
+var s=db.settings;
+if(s.provider==='groq'){
+var ext=blob.type.includes('mp4')?'m4a':(blob.type.includes('ogg')?'ogg':'webm');
+var fd=new FormData();fd.append('file',blob,'audio.'+ext);fd.append('model','whisper-large-v3-turbo');fd.append('language','ja');fd.append('response_format','json');
+var r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{'Authorization':'Bearer '+s.apiKey},body:fd});
+if(!r.ok)throw new Error('Whisper API '+r.status);var j=await r.json();return j.text||''}
+if(s.provider==='gemini'){
+var buf=await blob.arrayBuffer();var bytes=new Uint8Array(buf);var bin='';for(var i=0;i<bytes.length;i+=8192){bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192))}
+var b64=btoa(bin);var model=s.model||defaultModel('gemini');
+var r2=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(s.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'次の音声を日本語で文字起こししてください。文字起こし本文だけを返してください。'},{inline_data:{mime_type:blob.type||'audio/mp4',data:b64}}]}]})});
+if(!r2.ok)throw new Error('Gemini API '+r2.status);var j2=await r2.json();return j2.candidates[0].content.parts.map(function(p){return p.text||''}).join('')}
+throw new Error('AI未接続')}
+var recCancelFlag=false;
+function finishToSheet(msg){stopRecUI();document.getElementById('voiceSupport').textContent=msg;document.getElementById('aiHint').textContent=aiConfigured()?'AI接続済み：構造化できます。':'AI未接続：原文保存はできます。構造化には設定から無料APIキーの接続が必要です。';openSheet('recSheet')}
+
 function startRec(){
-var r=ensureRecog();if(!r){alert('このブラウザでは音声認識が使えません。Safariでこのファイルを開いてください。テキスト入力は「記録」シートから使えます。');openSheet('recSheet');return}
+var r=ensureRecog();
 closeSheet('recSheet');
 recFinal='';recWanted=true;recording=true;recStart=Date.now();
 document.getElementById('recLive').style.display='block';document.getElementById('recEdit').style.display='none';
@@ -500,16 +551,18 @@ document.getElementById('recBar').classList.add('open');
 document.getElementById('barFinal').textContent='';document.getElementById('barInterim').textContent='';
 document.getElementById('barStatus').textContent='話してください';
 document.getElementById('recFinal').textContent='';document.getElementById('recInterim').textContent='';
+startTimer();
+if(srFailed||!SR){startMediaRec();return}
+recMode='speech';
 try{r.start()}catch(e){try{r.stop()}catch(e2){}setTimeout(function(){try{r.start()}catch(e3){}},250)}
-if(recTimer)clearInterval(recTimer);
-recTimer=setInterval(function(){var sec=Math.floor((Date.now()-recStart)/1000);var label=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);document.getElementById('recTime').textContent=label;document.getElementById('barTime').textContent=label},500);
 }
 function stopRecUI(){recWanted=false;recording=false;if(recTimer)clearInterval(recTimer);document.getElementById('fab').classList.remove('recording');document.getElementById('fab').textContent='🎙';document.getElementById('recBar').classList.remove('open');document.getElementById('recLive').style.display='none';document.getElementById('recEdit').style.display='block';if(recog)try{recog.stop()}catch(e){}}
 function syncToTextarea(){if(recFinal)document.getElementById('inpText').value=recFinal}
-function finishRec(){stopRecUI();syncToTextarea();document.getElementById('voiceSupport').textContent='録音が終わりました。内容を確認・編集して保存してください。';document.getElementById('aiHint').textContent=aiConfigured()?'AI接続済み：構造化できます。':'AI未接続：原文保存はできます。構造化には設定から無料APIキーの接続が必要です。';openSheet('recSheet')}
+function finishRec(){if(recMode==='media'&&mediaRec&&mediaRec.state!=='inactive'){recWanted=false;recording=false;if(recTimer)clearInterval(recTimer);document.getElementById('fab').classList.remove('recording');document.getElementById('fab').textContent='🎙';document.getElementById('recBar').classList.remove('open');mediaRec.stop();return}
+stopRecUI();syncToTextarea();finishToSheet('録音が終わりました。内容を確認・編集して保存してください。')}
 document.getElementById('btnRecStop').onclick=finishRec;
 document.getElementById('btnBarStop').onclick=finishRec;
-function cancelRec(){if(confirm('録音をキャンセルしますか？文字起こしは破棄されます。')){recFinal='';stopRecUI();document.getElementById('inpText').value='';closeSheet('recSheet')}}
+function cancelRec(){if(confirm('録音をキャンセルしますか？文字起こしは破棄されます。')){recCancelFlag=true;recFinal='';pendingAudio=null;if(mediaRec&&mediaRec.state!=='inactive'){try{mediaRec.stop()}catch(e){}}stopRecUI();document.getElementById('inpText').value='';closeSheet('recSheet')}}
 document.getElementById('btnRecCancel').onclick=cancelRec;
 document.getElementById('btnBarCancel').onclick=cancelRec;
 document.getElementById('btnStartRec').onclick=startRec;
@@ -530,7 +583,7 @@ document.getElementById('btnTogglePI').onclick=function(){db.settings.personalAn
 document.getElementById('btnSettings').onclick=function(){document.getElementById('piStatus').textContent=db.settings.personalAnalysis?'状態：有効':'状態：停止中（特性は抽出されず、既存の特性も助言に使われません）';document.getElementById('btnTogglePI').textContent=db.settings.personalAnalysis?'人物分析を停止する':'人物分析を再開する';document.getElementById('setProvider').value=db.settings.provider||'';document.getElementById('setKey').value=db.settings.apiKey||'';document.getElementById('setModel').value=db.settings.model||'';openSheet('settingsSheet')};
 document.getElementById('btnCloseSettings').onclick=function(){closeSheet('settingsSheet')};
 document.getElementById('setProvider').onchange=function(){document.getElementById('setModel').value=defaultModel(this.value)};
-document.getElementById('btnSaveSettings').onclick=function(){db.settings.provider=document.getElementById('setProvider').value;db.settings.apiKey=document.getElementById('setKey').value.trim();db.settings.model=document.getElementById('setModel').value.trim();saveDB();alert('設定を保存しました（キーはこの端末内にのみ保存されます）');closeSheet('settingsSheet');render()};
+document.getElementById('btnSaveSettings').onclick=function(){db.settings.provider=document.getElementById('setProvider').value;db.settings.apiKey=document.getElementById('setKey').value.trim();db.settings.model=document.getElementById('setModel').value.trim();saveDB();alert('設定を保存しました（キーはこの端末内にのみ保存されます）');closeSheet('settingsSheet');render();if(pendingAudio){openSheet('recSheet');transcribePending()}};
 document.getElementById('btnTestAI').onclick=async function(){db.settings.provider=document.getElementById('setProvider').value;db.settings.apiKey=document.getElementById('setKey').value.trim();db.settings.model=document.getElementById('setModel').value.trim();var out=document.getElementById('testResult');out.textContent='接続テスト中…';try{var r=await callAI('{"ok":true} というJSONだけを返してください');out.textContent='接続OK：AIが応答しました'}catch(e){out.textContent='接続失敗：'+e.message}};
 document.getElementById('btnExport').onclick=function(){var copy=JSON.parse(JSON.stringify(db));if(copy.settings)copy.settings.apiKey='';var blob=new Blob([JSON.stringify(copy,null,2)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='compound-backup-'+todayStr()+'.json';a.click()};
 document.getElementById('btnImport').onclick=function(){document.getElementById('fileImport').click()};
