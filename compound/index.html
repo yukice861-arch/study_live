@@ -12,7 +12,7 @@
 <link rel="manifest" href='data:application/manifest+json,{"name":"COMPOUND","short_name":"COMPOUND","display":"standalone","background_color":"%230a0b0e","theme_color":"%235e6ad2","start_url":"."}'>
 <title>COMPOUND — AI Personal Growth OS</title>
 <style>
-:root{--bg:#f5f5f2;--surface:#ffffff;--surface2:#ecece7;--text:#131419;--muted:#6d7076;--border:#e3e3dc;--accent:#5a50e6;--accent-soft:#e9e7fd;--good:#0f9d63;--warn:#b45309;--bad:#dc2626;--radius:20px;--hero1:#14152a;--hero2:#4a44a8;--shadow:0 1px 2px rgba(16,18,40,.05),0 8px 24px rgba(16,18,40,.05)}
+:root{--pad-card:18px;--r-card:20px;--r-hero:24px;--gap-sec:22px;--bg:#f5f5f2;--surface:#ffffff;--surface2:#ecece7;--text:#131419;--muted:#6d7076;--border:#e3e3dc;--accent:#5a50e6;--accent-soft:#e9e7fd;--good:#0f9d63;--warn:#b45309;--bad:#dc2626;--radius:20px;--hero1:#14152a;--hero2:#4a44a8;--shadow:0 1px 2px rgba(16,18,40,.05),0 8px 24px rgba(16,18,40,.05)}
 @media (prefers-color-scheme:dark){:root{--bg:#08090c;--surface:#14151a;--surface2:#1d1e26;--text:#f2f2ef;--muted:#9ba0aa;--border:#23242e;--accent:#8f86ff;--accent-soft:#262247;--hero1:#101024;--hero2:#3d379e;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.6;padding-bottom:120px}
@@ -86,7 +86,7 @@ main{padding-bottom:110px}
 .chatbar textarea{flex:1;margin:0}
 .msg{max-width:88%;padding:10px 13px;border-radius:18px;margin:8px 0;white-space:pre-wrap;line-height:1.55;font-size:15px}
 .msg.u{margin-left:auto;background:var(--accent);color:#fff;border-bottom-right-radius:6px}
-.msg.a{background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:6px}
+.msg.a{background:transparent;border:none;border-bottom:1px solid var(--border);border-radius:0;max-width:100%;padding:12px 2px}
 .msg.mfoot{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
 
 /* ===== COMPOUND 6.0 design system ===== */
@@ -97,10 +97,10 @@ header .date{font-size:12px}
 .iconbtn{background:none;border:none;color:var(--muted);width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:50%}
 .iconbtn:active{background:var(--surface2)}
 main{padding:6px 16px 16px}
-.card{border:none;box-shadow:var(--shadow);border-radius:var(--radius);padding:18px}
+.card{border:none;box-shadow:var(--shadow);border-radius:var(--r-card);padding:var(--pad-card)}
 .card h2{font-size:12px;letter-spacing:.09em;text-transform:uppercase}
 .display{font-size:27px;font-weight:800;line-height:1.35;letter-spacing:-.01em}
-.hero{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:#fff;border-radius:24px;padding:22px 20px;margin-bottom:14px;box-shadow:0 12px 32px rgba(20,21,60,.28)}
+.hero{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:#fff;border-radius:var(--r-hero);padding:22px 20px;margin-bottom:14px;box-shadow:0 12px 32px rgba(20,21,60,.28)}
 .hero h2{color:rgba(255,255,255,.72);font-size:12px;letter-spacing:.1em;margin-bottom:8px;font-weight:600}
 .hero .display{color:#fff}
 .hero .muted{color:rgba(255,255,255,.75)}
@@ -117,13 +117,16 @@ input[type=text],input[type=search],input[type=number],input[type=date],select,t
 .tabs button.active{color:var(--accent)}
 #fab{background:linear-gradient(135deg,var(--accent),var(--hero2));box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 45%,transparent);border:none}
 body[data-tab="coach"] #fab{display:none}
-#fab{position:static;width:42px;height:42px;box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 35%,transparent);flex:none}
-#fab svg{width:21px;height:21px}
+@media (prefers-color-scheme:dark){button.primary,.msg.u,#fab{color:#17162b}}
+.tabslot{flex:1;display:flex;justify-content:center;align-items:flex-start}
+#fab{position:static;width:54px;height:54px;margin-top:-15px;box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 45%,transparent);flex:none;border:3px solid var(--bg)}
+#fab svg{width:24px;height:24px}
 #fab.recording{background:var(--bad)}
-.tl-row{display:flex;gap:12px;padding:13px 2px;border-bottom:1px solid var(--border);cursor:pointer;background:none;border-left:none;border-right:none;border-top:none;width:100%;text-align:left;color:var(--text)}
+.tl-row{display:flex;gap:11px;padding:11px 2px;border-bottom:1px solid var(--border);cursor:pointer;background:none;border-left:none;border-right:none;border-top:none;width:100%;text-align:left;color:var(--text)}
 .tl-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-top:8px}
 .tl-main{flex:1;min-width:0}
 .tl-title{font-size:15.5px;font-weight:600;line-height:1.45}
+.tl-sum{display:block;font-size:13.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tl-meta{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tl-title{display:block}
 .bars{display:flex;align-items:flex-end;gap:3px;height:74px;margin:8px 0 2px}
@@ -662,12 +665,13 @@ db.principles.push({id:uid(),text:text,category:cat,status:'仮説',evidenceEntr
 
 /* ---------- Rendering ---------- */
 var TABS=[['today','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>','今日'],['record','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>','記録'],['growth','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 21h18"/><path d="M6 21v-7"/><path d="M12 21V5"/><path d="M18 21v-10"/></svg>','分析'],['self','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.4-3.8 4.4-5.4 7.5-5.4s6.1 1.6 7.5 5.4"/></svg>','自分'],['coach','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 16.5l.8 2.2 2.2.8-2.2.8L19 22.5l-.8-2.2-2.2-.8 2.2-.8z"/></svg>','AI']];
-function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(currentTab===t[0]?'active':'')+'"><span class="ic">'+t[1]+'</span>'+t[2]+'</button>'}).join('');
+function renderTabs(){var _fb=document.getElementById('fab');var _parts=TABS.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(currentTab===t[0]?'active':'')+'"><span class="ic">'+t[1]+'</span>'+t[2]+'</button>'});_parts.splice(2,0,'<span class="tabslot" id="fabSlot"></span>');document.getElementById('tabs').innerHTML=_parts.join('');var _slot=document.getElementById('fabSlot');if(_slot&&_fb)_slot.appendChild(_fb);
 document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){currentTab=b.dataset.tab;render()}})}
+function fmtDate(iso){if(!iso)return '';var d=new Date(iso+'T00:00:00');if(isNaN(d))return iso;return (d.getMonth()+1)+'月'+d.getDate()+'日（'+'日月火水木金土'[d.getDay()]+'）'}
 function entryLink(id){return id?' <button class="ghost" data-entry="'+id+'">原文</button>':''}
 function bindEntryLinks(root){root.querySelectorAll('[data-entry]').forEach(function(b){b.onclick=function(){showEntry(b.dataset.entry)}})}
 function render(){
-document.getElementById('hdrDate').textContent=todayStr();document.getElementById('hdrTitle').textContent=({today:'今日',record:'記録',growth:'分析',self:'自分',coach:'AIコーチ',knowledge:'知識'})[currentTab]||'COMPOUND';document.body.dataset.tab=currentTab;
+document.getElementById('hdrDate').textContent=fmtDate(todayStr());document.getElementById('hdrTitle').textContent=({today:'今日',record:'記録',growth:'分析',self:'自分',coach:'AIコーチ',knowledge:'知識'})[currentTab]||'COMPOUND';document.body.dataset.tab=currentTab;
 renderTabs();var m=document.getElementById('main');
 if(currentTab==='today')m.innerHTML=viewToday();
 if(currentTab==='record')m.innerHTML=viewRecord();
@@ -687,12 +691,13 @@ bindCommon(m);bindEntryLinks(m);
 }
 function viewToday(){
 var p=generateDailyPlan(db,todayStr());var h='';
-var _hr=new Date().getHours();var _gr=_hr<11?'おはようございます':(_hr<18?'こんにちは':'こんばんは');var _wd='日月火水木金土'[new Date().getDay()];
-h+='<p style="margin:2px 2px 12px"><span style="font-size:15px;font-weight:700">'+_gr+'</span> <span class="muted">'+todayStr().slice(5).replace('-','月')+'日（'+_wd+'）</span></p>';
+var _hr=new Date().getHours();var _gr=_hr<11?'おはようございます':(_hr<18?'こんにちは':'こんばんは');var _phase=_hr<11?'morning':(_hr<18?'day':'night');
+h+='<p style="margin:2px 2px 12px"><span style="font-size:15px;font-weight:700">'+_gr+'</span></p>';
 var snH=strategyNow(db,todayStr());var aplH=allocationPlans(db,todayStr());var stdH=aplH.plans[0];
-if(snH.focus){h+='<div class="hero"><h2>今日の戦略</h2><p class="display">'+esc(snH.focus.title)+'：'+esc(snH.focus.detail)+'</p><p class="muted">理由：'+esc(snH.focus.reason)+'</p>'+(snH.provenMethods.length?'<p class="small">活用する過去の学び：'+esc(snH.provenMethods[0])+'</p>':'')+((stdH.deferList.length||stdH.stopList.length)?'<p class="small"><b>今日やらなくてよいこと：</b>'+stdH.stopList.concat(stdH.deferList).slice(0,3).map(esc).join('／')+'</p>':'')+'</div>';
+if(_phase==='night'&&p.hasData){h+='<div class="hero"><h2>今日の振り返り</h2><p class="display">今日を振り返って、明日を軽くしましょう</p><p class="muted">成果・失敗・感情・明日の一手を、1分話すだけ。AIが整理して、明日の戦略に変えます。</p><p style="margin-top:12px"><button class="primary" data-night="1">音声で振り返る</button></p></div>'}
+if(snH.focus){h+='<div class="hero"><h2>'+(_phase==='day'?'今日の進捗':'今日の戦略')+'</h2><p class="display">'+esc(snH.focus.title)+'：'+esc(snH.focus.detail)+'</p><p class="muted">理由：'+esc(snH.focus.reason)+'</p>'+(snH.provenMethods.length?'<p class="small">活用する過去の学び：'+esc(snH.provenMethods[0])+'</p>':'')+((stdH.deferList.length||stdH.stopList.length)?'<p class="small"><b>今日やらなくてよいこと：</b>'+stdH.stopList.concat(stdH.deferList).slice(0,3).map(esc).join('／')+'</p>':'')+'</div>';
 if(p.priorityTasks.length)h+='<div class="card"><h2>最優先アクション（今日・最大3件）</h2>'+p.priorityTasks.slice(0,3).map(function(t,i){return '<label class="check" style="border:none;padding:5px 0"><input type="checkbox" data-taskdone="'+t.id+'"><span style="'+(i===0?'font-size:18px;font-weight:600':'')+'">'+esc(t.text)+'</span></label>'}).join('')+'</div>'}
-if(!snH.focus&&p.hasData){h+='<div class="hero"><h2>今日の戦略</h2><p class="display">'+(p.priorityTasks.length?'最優先は「'+esc(p.priorityTasks[0].text)+'」':'まず今日の記録から始めましょう')+'</p><p class="muted">戦略を立てる材料（記録・目標・ボトルネック）がまだ十分ではありません。記録が増えると、ここに根拠のある戦略が出ます。</p></div>'}
+if(!snH.focus&&p.hasData){h+='<div class="hero"><h2>今日の戦略</h2><p class="display">'+(p.priorityTasks.length?'最優先は「'+esc(p.priorityTasks[0].text)+'」':'まずは今日の出来事を、1分話してみてください')+'</p><p class="muted">記録がたまると、あなたの傾向から「明日の一手」を提案できるようになります。難しく考えず、声に出すだけで大丈夫です。</p>'+(p.priorityTasks.length?'':'<p style="margin-top:12px"><button class="primary" data-fabgo="1">話して記録する</button></p>')+'</div>'}
 if(!p.hasData)return '<div class="card"><h3>ようこそ、COMPOUNDへ</h3><p>最初に3分の面談をすると、あなたの価値観や目標をもとに提案が最適化されます（スキップ可）。</p><p><button class="primary" id="btnStartInterview">初回面談をはじめる</button></p><p>上部のマイクボタンから、今日あったことを1分話すだけで始まります。話した内容はAIが構造化し、明日の朝ここに「今日の行動指針」として出ます。</p><p class="muted">AI構造化を使うには「設定」から無料のAPIキーを接続してください（任意。未接続でも記録・タスクは使えます）。</p></div>';
 var _cs=currentState(db,todayStr());var _sl=metricSeries(db,'睡眠時間');var _chips=[];if(_sl.length)_chips.push('睡眠 '+_sl[_sl.length-1].value+'時間');_cs.slice(0,2).forEach(function(x){_chips.push(x.text)});if(_chips.length)h+='<div class="cond" style="margin-bottom:12px">'+_chips.map(function(c){return '<span class="cp">'+esc(c)+'</span>'}).join('')+'</div>';
 if(p.theme)h+='<div class="card"><h2>今日のテーマ</h2><p class="big">'+esc(p.theme.text)+'</p><p class="muted">選定理由：'+esc(p.theme.reason)+entryLink(p.theme.entryId)+'</p></div>';
@@ -704,8 +709,10 @@ var rp=resourcePlan(db,todayStr());
 
 var ap=allocationPlan(db,todayStr());
 var barCols=['#5e6ad2','#2f9e6e','#d29a3a','#b0526b','#6b7c8c','#8a5fd0'];
-var barHtml=ap.byModule.length?'<div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0;background:var(--surface2)">'+ap.byModule.map(function(r,i){return '<div style="width:'+r.share+'%;background:'+barCols[i%barCols.length]+'" title="'+esc(r.label)+' '+r.share+'%"></div>'}).join('')+'</div><p class="small">'+ap.byModule.map(function(r,i){return '<span style="color:'+barCols[i%barCols.length]+'">■</span> '+esc(r.label)+' '+r.min+'分'}).join('　')+'</p>':'';
-h+='<div class="card"><h2>明日の資源配分</h2>'+barHtml+'<div class="step"><span>1日の上限（設定）</span><b>'+ap.capacityMin+'分</b></div>'+(ap.restMin?'<div class="step"><span>休息の先取り（疲労の兆候'+(ap.lastSleep!==null?'：直近の睡眠 '+ap.lastSleep+'時間':'')+'）</span><b>−'+ap.restMin+'分</b></div>':'')+(ap.fatigueCutMin?'<div class="step"><span>疲労時の余裕率（残りの15%を差し引く）</span><b>−'+ap.fatigueCutMin+'分</b></div>':'')+'<div class="step"><span><b>使える時間</b></span><b>'+ap.usableMin+'分</b></div><div class="step"><span>明日のタスク合計</span><b>'+ap.totalMin+'分</b></div><div class="step"><span>残り</span><b>'+(ap.usableMin-ap.totalMin)+'分</b></div>'+(ap.byModule.length?ap.byModule.map(function(r){return '<div class="kv"><span>'+esc(r.label)+'（'+r.count+'件）</span><b>'+r.min+'分・'+r.share+'%</b></div>'}).join(''):'<p class="empty">明日のタスクはまだありません</p>')+(ap.estimatedCount?'<p class="muted">※ '+ap.estimatedCount+'件は所要時間が未記録のため25分として計算しています</p>':'')+(ap.over?'<p><b>上限を超過しています。</b>延期候補：'+ap.defer.map(esc).join('／')+'</p>':'<p class="muted">上限の範囲内です。</p>')+'</div>';
+var _usePct=ap.usableMin?Math.min(100,Math.round(ap.totalMin/ap.usableMin*100)):0;
+var barHtml='<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 6px;background:var(--surface2)">'+ap.byModule.map(function(r,i){return '<div style="width:'+(ap.usableMin?Math.round(r.min/ap.usableMin*100):0)+'%;background:'+barCols[i%barCols.length]+'" title="'+esc(r.label)+' '+r.min+'分"></div>'}).join('')+'</div>'+(ap.byModule.length?'<p class="small">構成比：'+ap.byModule.map(function(r,i){return '<span style="color:'+barCols[i%barCols.length]+'">■</span> '+esc(r.label)+' '+r.min+'分（'+r.share+'%）'}).join('　')+'</p>':'');
+var _rem=ap.usableMin-ap.totalMin;
+h+='<div class="card"><h2>明日の時間配分</h2><p><span class="display"'+(_rem<0?' style="color:var(--bad)"':'')+'>'+Math.abs(_rem)+'分</span> <span class="muted">'+(_rem<0?'の超過':'の余裕')+'</span></p>'+barHtml+'<div class="step"><span>予定</span><b>'+ap.totalMin+'分</b></div><div class="step"><span>利用可能</span><b>'+ap.usableMin+'分</b></div><div class="step"><span>時間使用率</span><b>'+_usePct+'%</b></div>'+(ap.byModule.length?'':'<p class="empty">明日のタスクはまだありません</p>')+(ap.over?'<p><b>上限を超えています。</b>延期候補：'+ap.defer.map(esc).join('／')+'</p>':'<p class="muted">'+(_usePct<=60?'まだ余裕があります。無理に予定を増やす必要はありません。':'余裕は少なめです。新しい予定は慎重に。')+'</p>')+'<details><summary>計算の内訳を見る</summary><div class="step"><span>1日の上限（設定）</span><b>'+ap.capacityMin+'分</b></div>'+(ap.restMin?'<div class="step"><span>休息の先取り（疲労の兆候'+(ap.lastSleep!==null?'：直近の睡眠 '+ap.lastSleep+'時間':'')+'）</span><b>−'+ap.restMin+'分</b></div>':'')+(ap.fatigueCutMin?'<div class="step"><span>疲労時の余裕率（残りの15%）</span><b>−'+ap.fatigueCutMin+'分</b></div>':'')+'<div class="step"><span>利用可能</span><b>'+ap.usableMin+'分</b></div>'+(ap.estimatedCount?'<p class="muted">※ '+ap.estimatedCount+'件は所要時間が未記録のため25分として計算しています</p>':'')+'</details></div>';
 var gaps=informationGaps(db,todayStr());
 if(gaps.length)h+='<div class="card"><h2>AIからの確認（分析の精度を上げるため）</h2>'+gaps.map(function(g){return '<p style="padding:4px 0">'+esc(g.question)+'<br><span class="muted">理由：'+esc(g.reason)+'</span><br><button class="ghost" data-gap-answer="'+g.key+'">答える（記録する）</button><button class="ghost" data-gap-skip="'+g.key+'">今はスキップ</button></p>'}).join('')+'</div>';
 var dueDec=(db.decisions||[]).filter(function(d){return !d.outcome&&d.reviewDate&&d.reviewDate<=todayStr()});
@@ -733,7 +740,8 @@ if(!list.length)return h+'<p class="empty">「'+esc(q)+'」に一致する記録
 h+=list.map(function(e){
 var headline=(e.structured&&e.structured.title)?e.structured.title:((e.structured&&e.structured.experiences&&e.structured.experiences.length)?e.structured.experiences[0].text:((e.structured&&e.structured.insights&&e.structured.insights.length)?e.structured.insights[0]:e.rawText.slice(0,48)));
 var _mod=(e.structured&&e.structured.experiences&&e.structured.experiences.length&&e.structured.experiences[0].module)?(MODULES[e.structured.experiences[0].module]||''):'';
-var s='<button class="tl-row" data-openentry="'+e.id+'"><span class="tl-dot"></span><span class="tl-main"><span class="tl-title">'+esc(headline)+'</span><br><span class="tl-meta">'+esc(e.date)+' ・ '+(e.reviewType==='night'?'夜の振り返り':(e.reviewType==='coach'?'AI相談':'自由記録'))+(_mod?' ・ '+esc(_mod):'')+' ・ '+(e.status==='structured'?'分析済み':(e.status==='audio'?'音声メモ':(e.status==='ai_failed'?'AI失敗（原文は無事）':'原文のみ')))+(e.excluded?' ・ 分析対象外':'')+'</span></span></button>';
+var _sum=(e.structured&&e.structured.insights&&e.structured.insights.length)?e.structured.insights[0]:(e.rawText&&headline!==e.rawText.slice(0,48)?e.rawText.slice(0,60):'');
+var s='<button class="tl-row" data-openentry="'+e.id+'"><span class="tl-dot"></span><span class="tl-main"><span class="tl-title">'+esc(headline)+'</span>'+(_sum?'<span class="tl-sum">'+esc(_sum)+'</span>':'')+'<span class="tl-meta">'+fmtDate(e.date)+' ・ '+(e.reviewType==='night'?'夜の振り返り':(e.reviewType==='coach'?'AI相談':'自由記録'))+(_mod?' ・ '+esc(_mod):'')+' ・ '+(e.status==='structured'?'分析済み':(e.status==='audio'?'音声メモ':(e.status==='ai_failed'?'AI失敗（原文は無事）':'原文のみ')))+(e.excluded?' ・ 分析対象外':'')+'</span></span></button>';
 if(window.__openEntry!==e.id)return s;
 s+='<div class="card">';
 if(e.status==='audio')s+='<p class="small">🎙 音声メモ（'+(e.durationSec||0)+'秒）</p><audio controls data-audio="'+e.id+'" style="width:100%"></audio>'+(aiConfigured()?'<div class="row" style="margin-top:8px"><button data-transcribe="'+e.id+'">AIで文字起こしする</button></div>':'<p class="muted">文字起こしにはAI接続が必要です。設定でGroqまたはGeminiの無料キーを入れると、この音声を後から文字起こしできます。</p>');
@@ -774,7 +782,7 @@ var h='<div class="hero"><h2>Personal DNA</h2><p class="display">'+(db.master.vi
 h+='<div class="card"><h2>DNAサマリー</h2><p class="small"><b>強み（複数回観測・確認済み）：</b>'+(dnaStr.length?dnaStr.map(function(t){return esc(t.text)}).join('／'):'まだ根拠が不足しています')+'</p><p class="small"><b>現在の課題：</b>'+(bnD.length?esc(bnD[0].label):'特定できる課題はまだありません')+'</p><p class="small"><b>価値観：</b>'+(db.master.values?esc(db.master.values):'未設定（面談で聞かせてください）')+'</p><p class="small"><b>能力を発揮する条件：</b>'+(detectPatterns(db).length?esc(detectPatterns(db)[0].text):'まだ傾向が見つかっていません')+'</p><p class="small"><b>最近発見された自己理解：</b>'+(dnaRecent.length?dnaRecent.map(function(t){return esc(t.text)}).join('／'):'まだありません')+'</p>'+(!atAll.length?'<p style="margin-top:8px">特性はまだ何も表示しません（架空の特性は作りません）。<button class="primary" id="btnStartInterview2" style="margin-top:6px">AI面談で自己理解を始める</button></p>':'')+'</div>';
 h+='<button class="navlink" data-selfmode="master"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg></span>基本情報の確認・編集<span class="arr">›</span></button>';
 h+='<div class="card"><h3>特性の詳細（根拠・反例・確認）</h3><p class="muted">各特性は根拠となった記録と一緒に確認でき、同意・修正・否定ができます。</p></div>';
-function traitCard(t){return '<div style="padding:8px 0;border-bottom:1px solid var(--border)"><span class="tag">'+esc(TRAIT_CATS[t.category])+'</span><span class="tag hyp">'+traitKindLabel(t)+'・確からしさ'+t.confidence+'</span><br>'+esc(t.text)+'<br><span class="muted">根拠 '+t.evidenceIds.length+'件（初回 '+t.firstSeen+'／最終 '+t.lastSeen+'）</span> '+t.evidenceIds.map(function(id){return entryLink(id)}).join('')+'<br><button class="ghost" data-tagree="'+t.id+'">合っている</button><button class="ghost" data-tcorrect="'+t.id+'">修正する</button><button class="ghost" data-tdeny="'+t.id+'">違う（今後使わない）</button><button class="ghost" data-tdelete="'+t.id+'">削除</button></div>'}
+function traitCard(t){return '<div style="padding:8px 0 8px 10px;border-bottom:1px solid var(--border);border-left:3px solid '+(t.kind==='confirmed'?'var(--good)':(t.kind==='supported'?'var(--accent)':'var(--border)'))+'"><span class="tag">'+esc(TRAIT_CATS[t.category])+'</span><span class="tag hyp">'+traitKindLabel(t)+'・確からしさ'+t.confidence+'</span><br>'+esc(t.text)+'<br><span class="muted">根拠 '+t.evidenceIds.length+'件（初回 '+t.firstSeen+'／最終 '+t.lastSeen+'）</span> '+t.evidenceIds.map(function(id){return entryLink(id)}).join('')+'<br><button class="ghost" data-tagree="'+t.id+'">合っている</button><button class="ghost" data-tcorrect="'+t.id+'">修正する</button><button class="ghost" data-tdeny="'+t.id+'">違う（今後使わない）</button><button class="ghost" data-tdelete="'+t.id+'">削除</button></div>'}
 var strengths=activeTraits(db).filter(function(t){return t.category==='C'});
 var others=activeTraits(db).filter(function(t){return t.category!=='C'});
 if(strengths.length)h+='<div class="card"><h2>強み（能力）</h2>'+strengths.map(traitCard).join('')+'</div>';
@@ -860,6 +868,8 @@ h+='<p class="muted" id="chMicMsg"></p><div class="chatbar"><button id="chMic" c
 return h}
 function showEntry(id){var e=db.entries.find(function(x){return x.id===id});if(!e)return;currentTab='record';render();window.scrollTo(0,0);alert('記録 '+e.date+' の原文は「記録」タブにあります：\n\n'+e.rawText)}
 function bindCommon(m){
+m.querySelectorAll('[data-night]').forEach(function(b){b.onclick=function(){openSheet('recSheet')}});
+m.querySelectorAll('[data-fabgo]').forEach(function(b){b.onclick=function(){var f=document.getElementById('fab');if(f)f.click()}});
 var bn2=m.querySelector('#btnNight');if(bn2)bn2.onclick=function(){openSheet('recSheet');var t=document.getElementById('inpType');if(t)t.value='night'};
 var bsi2=m.querySelector('#btnStartInterview2');if(bsi2)bsi2.onclick=function(){var iv=document.getElementById('btnStartInterview');openSheet('interviewSheet')};
 var bsi=m.querySelector('#btnStartInterview');if(bsi)bsi.onclick=function(){var md=db.master;document.getElementById('ivPhase').value=md.phase||'';document.getElementById('ivValues').value=md.values||'';document.getElementById('ivVision').value=md.vision||'';document.getElementById('ivConstraints').value=md.constraints||'';document.getElementById('ivPrinciples').value=md.principles||'';document.getElementById('ivAiWishes').value=md.aiWishes||'';openSheet('interviewSheet')};
