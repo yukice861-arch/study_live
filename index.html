@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>みんなで勉強ライブ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #edf4fc;
+        --bg-soft: #e2edfa;
+        --card: #ffffff;
+        --card-2: #f4f9ff;
+        --ink: #1d2b3a;
+        --ink-2: #51657a;
+        --ink-3: #8498ad;
+        --line: #d7e5f2;
+        --blue: #2b7de1;
+        --blue-dark: #1c63bb;
+        --blue-soft: #e3efff;
+        --green: #1fa971;
+        --green-soft: #e2f6ec;
+        --amber: #d98a06;
+        --amber-soft: #fdf0d8;
+        --red: #e0483e;
+        --red-soft: #fde9e7;
+        --shadow: 0 6px 22px rgba(43, 100, 170, .10);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1622;
+          --bg-soft: #122031;
+          --card: #182738;
+          --card-2: #1e3049;
+          --ink: #e9f2fb;
+          --ink-2: #a9bfd4;
+          --ink-3: #71879e;
+          --line: #2b4258;
+          --blue: #4b97f0;
+          --blue-dark: #7db1f5;
+          --blue-soft: #1d3a5f;
+          --green-soft: #14352a;
+          --amber-soft: #3d2f10;
+          --red-soft: #40201e;
+          --shadow: 0 6px 22px rgba(0, 0, 0, .35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", system-ui, sans-serif;
+        line-height: 1.55;
+      }
+      button, select, input, textarea { font: inherit; color: inherit; }
+      button, [role="button"], select, input:not([type="checkbox"], [type="radio"]), textarea { min-height: 2.25rem; }
+      button { cursor: pointer; }
+      main { max-width: 1060px; margin: 0 auto; padding: 18px 14px 56px; }
+      h2 { font-size: 1.12rem; font-weight: 800; margin: 0; letter-spacing: .02em; }
+      h3 { font-size: .98rem; font-weight: 800; margin: 0 0 8px; }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 18px;
+        margin-bottom: 16px;
+      }
+      .card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+      .card-head .spacer { flex: 1; }
+      .sub { color: var(--ink-2); font-size: .86rem; }
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .grid-2 > .card { margin-bottom: 0; }
+      .grid-wrap { margin-bottom: 16px; }
+      @media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
+
+      /* ---------- alerts ---------- */
+      #alerts { display: none; margin-bottom: 16px; }
+      #alerts.show { display: block; }
+      .alert {
+        border-radius: 14px; padding: 10px 14px; font-size: .9rem; font-weight: 700;
+        margin-bottom: 8px; display: flex; gap: 8px; align-items: baseline;
+      }
+      .alert.warn { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber); }
+      .alert.danger { background: var(--red-soft); color: var(--red); border: 1px solid var(--red); }
+
+      /* ---------- live room ---------- */
+      .pill {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: .78rem; font-weight: 700; border-radius: 999px; padding: 4px 12px;
+        background: var(--card-2); border: 1px solid var(--line); color: var(--ink-2);
+      }
+      .pill.on { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+      .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); flex: none; }
+      .dot.live { background: var(--green); animation: pulse 1.4s ease-in-out infinite; }
+      @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(31,169,113,.45);} 50% { box-shadow: 0 0 0 6px rgba(31,169,113,0);} }
+      @media (prefers-reduced-motion: reduce) { .dot.live { animation: none; } }
+      .name-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+      .name-row label { font-size: .85rem; font-weight: 700; color: var(--ink-2); }
+      input[type="text"], input[type="number"], input[type="date"], input[type="datetime-local"], select, textarea {
+        background: var(--card-2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px;
+      }
+      input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+      .members { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+      .member {
+        border: 1px solid var(--line); border-radius: 16px; padding: 14px; background: var(--card-2);
+        display: flex; flex-direction: column; gap: 6px;
+      }
+      .member.me { border-color: var(--blue); background: var(--blue-soft); }
+      .member-top { display: flex; align-items: center; gap: 10px; }
+      .avatar {
+        width: 42px; height: 42px; border-radius: 50%; flex: none;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 1.05rem; color: #fff; background: var(--blue);
+      }
+      .member-name { font-weight: 800; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .member-status { font-size: .8rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+      .member-status.studying { color: var(--green); }
+      .member-status.idle { color: var(--ink-3); }
+      .member-min { font-size: 1.5rem; font-weight: 800; line-height: 1.15; }
+      .member-min small { font-size: .8rem; font-weight: 700; color: var(--ink-2); }
+      .member-subject { font-size: .82rem; color: var(--ink-2); }
+      .feed { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 10px; }
+      .feed h3 { color: var(--ink-2); font-size: .85rem; }
+      .feed ul { list-style: none; margin: 0; padding: 0; max-height: 168px; overflow: auto; }
+      .feed li { font-size: .86rem; padding: 5px 0; border-bottom: 1px solid var(--line); display: flex; gap: 8px; }
+      .feed li:last-child { border-bottom: none; }
+      .feed time { color: var(--ink-3); font-size: .76rem; flex: none; padding-top: 2px; }
+      .empty-note { color: var(--ink-3); font-size: .86rem; padding: 8px 0; }
+
+      /* ---------- timer ---------- */
+      .timer-display {
+        font-size: clamp(2.6rem, 9vw, 3.6rem); font-weight: 800; text-align: center;
+        font-variant-numeric: tabular-nums; letter-spacing: .03em; margin: 6px 0 4px; line-height: 1.1;
+      }
+      .timer-state { text-align: center; font-weight: 700; color: var(--ink-2); font-size: .9rem; min-height: 1.4em; }
+      .timer-state.studying { color: var(--green); }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .row > * { flex: 0 1 auto; }
+      .grow { flex: 1 1 140px !important; }
+      .btn {
+        border: 1px solid var(--line); background: var(--card-2); color: var(--ink);
+        border-radius: 999px; padding: 8px 18px; font-weight: 700; font-size: .92rem;
+      }
+      .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+      .btn.primary:hover { background: var(--blue-dark); }
+      .btn.danger { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+      .btn:disabled { opacity: .45; cursor: not-allowed; }
+      .btn.big { padding: 12px 26px; font-size: 1rem; }
+      .timer-btns { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+      label.f-label { font-size: .8rem; font-weight: 700; color: var(--ink-2); display: block; margin-bottom: 4px; }
+
+      /* ---------- voice ---------- */
+      .mic-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 0 4px; }
+      .mic-btn {
+        width: 92px; height: 92px; border-radius: 50%; border: none; flex: none;
+        background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 8px 20px rgba(43,125,225,.35);
+      }
+      .mic-btn svg { width: 40px; height: 40px; }
+      .mic-btn.listening { background: var(--red); animation: pulse 1.2s ease-in-out infinite; }
+      .mic-btn:disabled { background: var(--ink-3); box-shadow: none; }
+      .transcript {
+        width: 100%; min-height: 3.2em; background: var(--card-2); border: 1px dashed var(--line);
+        border-radius: 12px; padding: 10px 12px; font-size: .95rem;
+      }
+      .transcript .ph { color: var(--ink-3); }
+      .parse-msg { font-size: .9rem; font-weight: 700; min-height: 1.5em; text-align: center; }
+      .parse-msg.ok { color: var(--green); }
+      .parse-msg.err { color: var(--red); }
+      .examples { font-size: .76rem; color: var(--ink-3); padding: 2px 4px 0; }
+      .examples div { margin: 2px 0; }
+
+      /* ---------- records & stats ---------- */
+      .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+      .chip {
+        border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+        padding: 7px 14px; font-size: .86rem; font-weight: 700; min-height: 2.25rem;
+      }
+      .chip.sel { background: var(--blue); border-color: var(--blue); color: #fff; }
+      .quick-min { display: flex; gap: 6px; flex-wrap: wrap; }
+      .stat-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+      .tile { background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; text-align: center; }
+      .tile .t-label { font-size: .76rem; font-weight: 700; color: var(--ink-2); }
+      .tile .t-value { font-size: 1.35rem; font-weight: 800; line-height: 1.25; }
+      .goal-bar { height: 16px; background: var(--bg-soft); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+      .goal-fill { height: 100%; background: var(--blue); border-radius: 999px; transition: width .5s ease; min-width: 0; }
+      .chart { display: flex; align-items: flex-end; gap: 6px; height: 120px; margin-top: 8px; }
+      .chart .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+      .chart .bar { width: 100%; max-width: 44px; background: var(--blue); border-radius: 7px 7px 3px 3px; min-height: 3px; opacity: .45; }
+      .chart .bar.today { opacity: 1; }
+      .chart .bar-v { font-size: .7rem; font-weight: 700; color: var(--ink-2); }
+      .chart .bar-d { font-size: .74rem; color: var(--ink-3); font-weight: 700; }
+      .rec-list { list-style: none; margin: 10px 0 0; padding: 0; }
+      .rec-list li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+      .rec-list li:last-child { border-bottom: none; }
+      .qdot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+      .rec-list .mins { margin-left: auto; font-weight: 800; }
+      .icon-btn { border: none; background: none; color: var(--ink-3); font-size: 1rem; padding: 4px 8px; min-height: 2.25rem; }
+
+      /* ---------- quals ---------- */
+      .qual-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+      .qual { border: 1px solid var(--line); border-top: 5px solid var(--blue); border-radius: 16px; padding: 14px; background: var(--card-2); }
+      .qual-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .qual-name { font-weight: 800; font-size: 1.05rem; }
+      .countdown { margin-left: auto; text-align: right; }
+      .countdown .cd-num { font-size: 1.6rem; font-weight: 800; line-height: 1; }
+      .countdown .cd-label { font-size: .72rem; color: var(--ink-2); font-weight: 700; }
+      .qual-fields { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+      .qual-fields span { font-size: .76rem; font-weight: 700; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+      .qual-meta { font-size: .84rem; color: var(--ink-2); display: grid; gap: 3px; }
+      .qual-meta b { color: var(--ink); }
+      .pace-box { background: var(--blue-soft); border-radius: 12px; padding: 9px 12px; margin-top: 10px; font-size: .88rem; }
+      .pace-box .pace-num { font-size: 1.25rem; font-weight: 800; color: var(--blue-dark); }
+      .qual-edit { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+      @media (max-width: 480px) { .qual-edit { grid-template-columns: 1fr 1fr; } }
+      .qual-edit input, .qual-edit select { width: 100%; }
+      .mini-progress { height: 9px; background: var(--bg-soft); border-radius: 99px; overflow: hidden; margin-top: 6px; border: 1px solid var(--line); }
+      .mini-progress > div { height: 100%; }
+
+      /* ---------- calendar ---------- */
+      .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+      .cal-title { font-weight: 800; font-size: 1rem; }
+      .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+      .cal-dow { text-align: center; font-size: .72rem; font-weight: 700; color: var(--ink-3); padding: 3px 0; }
+      .cal-day {
+        aspect-ratio: 1 / 1.05; border: 1px solid transparent; border-radius: 10px; background: none;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        font-size: .82rem; font-weight: 700; padding: 2px; min-height: 2.4rem;
+      }
+      .cal-day.other { color: var(--ink-3); opacity: .55; }
+      .cal-day.today { border-color: var(--blue); color: var(--blue-dark); }
+      .cal-day.selected { background: var(--blue); color: #fff; }
+      .cal-dots { display: flex; gap: 3px; height: 6px; }
+      .cal-dots i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+      .cal-studied { width: 60%; height: 3px; border-radius: 2px; background: var(--blue); opacity: .55; }
+      .cal-day.selected .cal-studied { background: #fff; }
+      .day-detail { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; font-size: .88rem; }
+      .day-detail ul { margin: 6px 0 0; padding-left: 18px; }
+
+      /* ---------- assignments ---------- */
+      .assign-list { list-style: none; margin: 12px 0 0; padding: 0; }
+      .assign-list li { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+      .assign-list li:last-child { border-bottom: none; }
+      .assign-list li.done { opacity: .5; }
+      .assign-list li.done .a-name { text-decoration: line-through; }
+      .badge { font-size: .74rem; font-weight: 800; border-radius: 999px; padding: 3px 10px; flex: none; background: var(--blue-soft); color: var(--blue-dark); }
+      .badge.soon { background: var(--amber-soft); color: var(--amber); }
+      .badge.over { background: var(--red-soft); color: var(--red); }
+      .a-name { font-weight: 700; font-size: .92rem; }
+      .a-meta { font-size: .78rem; color: var(--ink-2); }
+
+      /* ---------- connect ---------- */
+      .steps { counter-reset: step; display: grid; gap: 14px; }
+      .step { background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+      .step h4 { margin: 0 0 6px; font-size: .92rem; font-weight: 800; }
+      .step p { margin: 0 0 8px; font-size: .83rem; color: var(--ink-2); }
+      textarea.code {
+        width: 100%; font-size: .72rem; word-break: break-all; resize: vertical; min-height: 64px;
+        font-family: ui-monospace, monospace;
+      }
+      .toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+        background: var(--ink); color: var(--bg); padding: 11px 20px; border-radius: 999px;
+        font-size: .9rem; font-weight: 700; opacity: 0; pointer-events: none; transition: all .25s ease;
+        max-width: min(92vw, 480px); text-align: center; z-index: 50;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .form-grid { display: grid; gap: 10px; }
+      .form-grid .row > * { min-width: 0; }
+      details.add-box { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; }
+      details.add-box summary { font-weight: 800; cursor: pointer; padding: 6px 0; min-height: 2.25rem; }
+
+      /* ---------- tabs ---------- */
+      .tabbar {
+        display: flex; flex-wrap: nowrap; gap: 2px; margin-bottom: 16px;
+        position: sticky; top: 8px; z-index: 20;
+        background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px;
+        box-shadow: var(--shadow);
+      }
+      .tabbar button {
+        flex: 1 1 0; min-width: 0; border: none; background: transparent; color: var(--ink-2);
+        border-radius: 999px; padding: 9px 2px; font-weight: 800; font-size: .84rem; white-space: nowrap;
+      }
+      .tabbar button.on { background: var(--blue); color: #fff; }
+      @media (max-width: 420px) { .tabbar button { font-size: .75rem; padding: 8px 1px; } }
+      [data-panel] { display: none; }
+      [data-panel].on { display: block; }
+      .grid-2[data-panel].on { display: grid; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="alerts" role="status"></div>
+
+      <nav class="tabbar" aria-label="画面切り替え">
+        <button type="button" data-tab="voice" class="on">ボイス</button>
+        <button type="button" data-tab="study">勉強時間</button>
+        <button type="button" data-tab="add">勉強追加</button>
+        <button type="button" data-tab="calendar">カレンダー</button>
+        <button type="button" data-tab="friends">友達</button>
+      </nav>
+
+      <!-- 友達 -->
+      <section class="card" data-panel="friends" aria-label="友達">
+        <div class="card-head">
+          <h2>友達の今日の勉強</h2>
+          <span class="pill" id="connPill"><span class="dot" id="connDot"></span><span id="connText">未接続</span></span>
+          <span class="spacer"></span>
+          <span class="sub" id="roomCount"></span>
+        </div>
+        <div class="name-row">
+          <label for="myName">✎ 表示名</label>
+          <input type="text" id="myName" value="ゆーき" maxlength="20" style="width:170px" />
+          <span class="sub">友達に見える名前です</span>
+        </div>
+        <div style="background:var(--blue-soft);border-radius:14px;padding:12px 14px;margin-bottom:14px">
+          <p class="sub" style="margin:0">つながり方は、下の「✎ 友達申請」で申請コードを送り合うだけ。サーバーは使わず、ブラウザ同士が直接つながります。つながると、今日の勉強時間と「いま勉強中か」が下に表示されます（同じ端末の別タブとは自動で同期します）。</p>
+        </div>
+        <div class="members" id="members"></div>
+        <div class="feed">
+          <h3>みんなの動き</h3>
+          <ul id="feedList"><li class="empty-note" style="border:none">まだ動きはありません。タイマーを始めるか、音声で記録してみよう。</li></ul>
+        </div>
+      </section>
+
+      <div data-panel="voice" id="voicePanel" class="on"></div>
+
+      <div class="grid-2 grid-wrap" data-panel="study">
+        <!-- タイマー -->
+        <section class="card" aria-label="勉強タイマー">
+          <div class="card-head"><h2>勉強タイマー</h2></div>
+          <div class="row">
+            <div class="grow">
+              <label class="f-label" for="timerQual">資格</label>
+              <select id="timerQual" style="width:100%"></select>
+            </div>
+            <div class="grow">
+              <label class="f-label" for="timerField">分野</label>
+              <select id="timerField" style="width:100%"></select>
+            </div>
+          </div>
+          <div class="timer-display" id="timerDisplay">00:00</div>
+          <div class="timer-state" id="timerState">止まっています</div>
+          <div class="timer-btns">
+            <button class="btn primary big" id="timerStartBtn">スタート</button>
+            <button class="btn big" id="timerPauseBtn" disabled>一時停止</button>
+            <button class="btn big" id="timerFinishBtn" disabled>終了して記録</button>
+          </div>
+          <p class="sub" style="text-align:center;margin:10px 0 0">タイマー中はつながった友達に「勉強中」とリアルタイムで表示されます。終了すると今日の記録に自動で加算されます。</p>
+        </section>
+
+        <!-- 音声で記録 -->
+        <section class="card" aria-label="音声で記録">
+          <div class="card-head"><h2>ボイスで記録</h2><span class="spacer"></span><span class="pill" id="micPill">マイク待機中</span></div>
+        <p class="sub" style="margin:0 0 6px">このページの中で音声を聞き取り、資格・分野・分数を自動で判別して記録します。記録はそのままつながった友達にもリアルタイムで届きます。</p>
+          <div class="mic-wrap">
+            <button class="mic-btn" id="micBtn" aria-label="音声で記録を開始">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/></svg>
+            </button>
+            <div class="sub" id="micHint">ボタンを押して話しかけてください</div>
+            <div class="transcript" id="transcript"><span class="ph">ここに聞き取った内容が出ます</span></div>
+            <div class="parse-msg" id="parseMsg"></div>
+          </div>
+          <div class="examples">
+            <div>言い方の例：「（項目名）の（分野）を1時間した」のように話すだけです</div>
+          </div>
+          <div style="margin-top:12px">
+            <label class="f-label" for="textLog">文字で記録（音声と同じ自動判別）</label>
+            <div class="row">
+              <input type="text" id="textLog" class="grow" placeholder="例：（項目名）を45分した" />
+              <button class="btn primary" id="textLogBtn">記録する</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid-2 grid-wrap" data-panel="study">
+        <!-- 手入力で記録 -->
+        <section class="card" aria-label="今日の勉強を記録">
+          <div class="card-head"><h2>今日の勉強を記録</h2></div>
+          <div class="row">
+            <div class="grow">
+              <label class="f-label" for="recQual">資格</label>
+              <select id="recQual" style="width:100%"></select>
+            </div>
+            <div style="width:110px">
+              <label class="f-label" for="recMin">時間（分）</label>
+              <input type="number" id="recMin" value="30" min="1" max="1440" style="width:100%" />
+            </div>
+          </div>
+          <div style="margin-top:10px">
+            <label class="f-label">分野</label>
+            <div class="chips" id="recFields"></div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <div class="quick-min" id="quickMin"></div>
+            <span class="spacer" style="flex:1"></span>
+            <button class="btn primary" id="recAddBtn">記録を追加</button>
+          </div>
+          <ul class="rec-list" id="todayRecords"></ul>
+        </section>
+
+        <!-- まとめ -->
+        <section class="card" aria-label="勉強のまとめ">
+          <div class="card-head"><h2>わたしのまとめ</h2></div>
+          <div class="stat-tiles">
+            <div class="tile"><div class="t-label">今日の勉強</div><div class="t-value" id="statToday">0分</div></div>
+            <div class="tile"><div class="t-label">直近7日</div><div class="t-value" id="statWeek">0分</div></div>
+            <div class="tile"><div class="t-label">連続記録</div><div class="t-value" id="statStreak">0日</div></div>
+          </div>
+          <div class="row" style="justify-content:space-between">
+            <h3 style="margin:0">週間目標の達成率</h3>
+            <span class="sub"><span id="goalPct">0</span>%</span>
+          </div>
+          <div class="goal-bar" style="margin-top:8px"><div class="goal-fill" id="goalFill" style="width:0%"></div></div>
+          <div class="row" style="margin-top:8px">
+            <span class="sub" id="goalText">0分 / 目標600分</span>
+            <span style="flex:1"></span>
+            <label class="sub" for="goalInput" style="font-weight:700">週間目標</label>
+            <input type="number" id="goalInput" value="600" min="30" step="30" style="width:90px" />
+            <span class="sub">分</span>
+          </div>
+          <h3 style="margin-top:16px">直近7日の勉強時間</h3>
+          <div class="chart" id="weekChart"></div>
+        </section>
+      </div>
+
+      <!-- 資格 -->
+      <section class="card" data-panel="add" aria-label="勉強を追加">
+        <div class="card-head">
+          <h2>勉強を追加・編集</h2>
+          <span class="spacer"></span>
+          <span class="sub">自分の勉強項目は下のフォームから追加できます。試験日と目標時間を入れると、1日あたりの目安ペースを計算します</span>
+        </div>
+        <div class="qual-grid" id="qualGrid"></div>
+        <details class="add-box" open>
+          <summary>＋ 勉強項目を自分で追加する（資格・科目・分野）</summary>
+          <div class="form-grid" style="margin-top:10px">
+            <div class="row">
+              <div class="grow"><label class="f-label" for="newQualName">資格名</label><input type="text" id="newQualName" placeholder="例：基本情報技術者" style="width:100%" /></div>
+              <div style="width:120px"><label class="f-label" for="newQualColor">カラー</label>
+                <select id="newQualColor" style="width:100%">
+                  <option value="#2b7de1">ブルー</option><option value="#0ea5a4">ティール</option>
+                  <option value="#f59e0b">オレンジ</option><option value="#ec6a9e">ピンク</option>
+                  <option value="#3aa655">グリーン</option><option value="#7c6bd9">パープル</option>
+                </select></div>
+            </div>
+            <div><label class="f-label" for="newQualFields">分野（カンマ区切り）</label><input type="text" id="newQualFields" placeholder="例：テクノロジ系, マネジメント系, ストラテジ系" style="width:100%" /></div>
+            <div class="row">
+              <div class="grow"><label class="f-label" for="newQualExam">試験日</label><input type="date" id="newQualExam" style="width:100%" /></div>
+              <div class="grow"><label class="f-label" for="newQualTarget">目標総時間（時間）</label><input type="number" id="newQualTarget" placeholder="例：200" min="0" style="width:100%" /></div>
+              <div class="grow"><label class="f-label" for="newQualDiff">難易度</label>
+                <select id="newQualDiff" style="width:100%"><option value="easy">やさしい</option><option value="normal" selected>標準</option><option value="hard">難しい</option></select></div>
+            </div>
+            <div><button class="btn primary" id="newQualBtn">この資格を追加</button></div>
+          </div>
+        </details>
+      </section>
+
+      <div class="grid-2 grid-wrap" data-panel="calendar">
+        <!-- カレンダー -->
+        <section class="card" aria-label="カレンダー">
+          <div class="card-head"><h2>カレンダー</h2></div>
+          <div class="cal-head">
+            <button class="btn" id="calPrev" aria-label="前の月">←</button>
+            <span class="cal-title" id="calTitle"></span>
+            <button class="btn" id="calNext" aria-label="次の月">→</button>
+            <span style="flex:1"></span>
+            <button class="btn" id="calTodayBtn">今日</button>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+          <p class="sub" style="margin:10px 0 0">ドット＝試験日（資格カラー）と課題の締切（赤）、下線＝勉強した日</p>
+          <div class="day-detail" id="dayDetail"></div>
+        </section>
+
+        <!-- 課題 -->
+        <section class="card" aria-label="大学の課題">
+          <div class="card-head"><h2>大学の課題・締切</h2></div>
+          <div class="form-grid">
+            <div class="row">
+              <div class="grow"><label class="f-label" for="asSubject">科目・課題名</label><input type="text" id="asSubject" placeholder="例：経済学レポート" style="width:100%" /></div>
+            </div>
+            <div class="row">
+              <div class="grow"><label class="f-label" for="asDue">締切</label><input type="datetime-local" id="asDue" style="width:100%" /></div>
+              <div class="grow"><label class="f-label" for="asMemo">メモ（任意）</label><input type="text" id="asMemo" placeholder="例：第3章まで" style="width:100%" /></div>
+            </div>
+            <div><button class="btn primary" id="asAddBtn">課題を追加</button></div>
+          </div>
+          <ul class="assign-list" id="assignList"></ul>
+        </section>
+      </div>
+
+      <!-- フレンド＆接続 -->
+      <section class="card" data-panel="friends" aria-label="フレンドと接続">
+        <div class="card-head"><h2>✎ 友達申請</h2></div>
+        <div class="grid-2">
+          <div>
+            <h3>フレンド登録</h3>
+            <p class="sub" style="margin-top:0">友達の表示名を登録しておくと、その友達と直接つながったときに自動で結びついて、今日の勉強時間が見えるようになります。</p>
+            <div class="row">
+              <input type="text" id="friendName" class="grow" placeholder="友達の表示名（例：さくら）" maxlength="20" />
+              <button class="btn primary" id="friendAddBtn">登録</button>
+            </div>
+            <ul class="rec-list" id="friendList"></ul>
+          </div>
+          <div>
+            <h3>申請コードでつながる</h3>
+            <p class="sub" style="margin-top:0">サーバーは使わず、ブラウザ同士が直接つながります。申請コードを友達に送って、返ってきた返信コードを貼るだけ。つながっている間は、タイマーの状態も音声で記録した勉強も、その場で相手の画面に反映されます。</p>
+            <div class="steps">
+              <div class="step">
+                <h4>1. 申請した人：申請コードを発行</h4>
+                <p>発行されたコードを友達に送ってください。</p>
+                <button class="btn primary" id="hostCreateBtn">申請コードを発行する</button>
+                <div class="row" style="margin-top:8px">
+                  <textarea class="code grow" id="hostOfferCode" readonly placeholder="ここに申請コードが出ます"></textarea>
+                </div>
+                <div class="row" style="margin-top:6px"><button class="btn" id="hostCopyBtn">申請コードをコピー</button></div>
+              </div>
+              <div class="step">
+                <h4>2. 申請された友達：申請コードを貼って返信コードを作成</h4>
+                <textarea class="code" id="guestOfferIn" placeholder="友達から届いた申請コードをここに貼る"></textarea>
+                <div class="row" style="margin-top:6px"><button class="btn primary" id="guestJoinBtn">返信コードを作成する</button></div>
+                <div class="row" style="margin-top:8px">
+                  <textarea class="code grow" id="guestAnswerCode" readonly placeholder="ここに返信コードが出ます"></textarea>
+                </div>
+                <div class="row" style="margin-top:6px"><button class="btn" id="guestCopyBtn">返信コードをコピー</button><span class="sub">返信コードを申請した人に送り返してください</span></div>
+              </div>
+              <div class="step">
+                <h4>3. 申請した人：返信コードを貼って接続完了</h4>
+                <textarea class="code" id="hostAnswerIn" placeholder="友達から届いた返信コードをここに貼る"></textarea>
+                <div class="row" style="margin-top:6px"><button class="btn primary" id="hostCompleteBtn">接続する</button><span class="sub" id="rtcStatus">まだ接続していません</span></div>
+              </div>
+            </div>
+            <p class="sub">同じ端末で別タブを開いた場合も、自動でライブ同期されます（動作確認に便利です）。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      "use strict";
+      /* ================= helpers ================= */
+      const $ = (id) => document.getElementById(id);
+      const pad = (n) => String(n).padStart(2, "0");
+      function dateKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+      function todayKey() { return dateKey(new Date()); }
+      function parseKey(k) { const p = k.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+      function fmtMin(m) {
+        m = Math.round(m);
+        if (m >= 60) { const h = Math.floor(m / 60), r = m % 60; return r ? h + "時間" + r + "分" : h + "時間"; }
+        return m + "分";
+      }
+      function fmtClock(sec) {
+        sec = Math.floor(sec);
+        const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+        return h > 0 ? h + ":" + pad(m) + ":" + pad(s) : pad(m) + ":" + pad(s);
+      }
+      function daysUntil(key) {
+        if (!key) return null;
+        const a = parseKey(todayKey()), b = parseKey(key);
+        return Math.round((b - a) / 86400000);
+      }
+      function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+      let toastTimer = null;
+      function toast(msg) {
+        const t = $("toast"); t.textContent = msg; t.classList.add("show");
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+      }
+      function nowTime() { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+
+      /* ================= data ================= */
+      const DIFF = { easy: { label: "やさしい", buf: 0.9 }, normal: { label: "標準", buf: 1.0 }, hard: { label: "難しい", buf: 1.15 } };
+      let qualSeq = 0;
+      function mkQual(name, color, fields, keywords, exam, targetH, diff) {
+        return { id: "q" + (++qualSeq), name, color, fields, keywords: keywords || [], examDate: exam || "", targetHours: targetH || 0, diff: diff || "normal" };
+      }
+      const state = {
+        myId: "u" + Math.random().toString(36).slice(2, 10),
+        myName: "ゆーき",
+        quals: [],
+        records: [],       // {id, date, qualId, field, minutes}
+        assignments: [],   // {id, subject, due (datetime-local str), memo, done}
+        friends: [],       // {id, name}
+        weeklyGoal: 600,
+        recField: "分野なし"
+      };
+      let recSeq = 0, asSeq = 0, frSeq = 0;
+
+      function qualById(id) { return state.quals.find((q) => q.id === id) || state.quals[0] || null; }
+      function todayRecords() { return state.records.filter((r) => r.date === todayKey()); }
+      function todayMin() { return todayRecords().reduce((a, r) => a + r.minutes, 0); }
+      function qualStudiedMin(qid) { return state.records.filter((r) => r.qualId === qid).reduce((a, r) => a + r.minutes, 0); }
+      function last7() {
+        const out = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(); d.setDate(d.getDate() - i);
+          const k = dateKey(d);
+          out.push({ key: k, dow: "日月火水木金土"[d.getDay()], min: state.records.filter((r) => r.date === k).reduce((a, r) => a + r.minutes, 0), today: i === 0 });
+        }
+        return out;
+      }
+      function weekMin() { return last7().reduce((a, d) => a + d.min, 0); }
+      function streak() {
+        const set = new Set(state.records.map((r) => r.date));
+        let n = 0; const d = new Date();
+        if (!set.has(dateKey(d))) return 0;
+        while (set.has(dateKey(d))) { n++; d.setDate(d.getDate() - 1); }
+        return n;
+      }
+
+      /* ================= timer ================= */
+      const timer = { running: false, elapsed: 0, startStamp: 0, qualId: null, field: "分野なし" };
+      timer.qualId = state.quals[0] ? state.quals[0].id : null;
+      function timerSeconds() { return timer.elapsed + (timer.running ? (Date.now() - timer.startStamp) / 1000 : 0); }
+      function timerSubjectLabel() { const q = qualById(timer.qualId); if (!q) return timer.field && timer.field !== "分野なし" ? timer.field : "勉強"; return q.name + (timer.field && timer.field !== "分野なし" ? "・" + timer.field : ""); }
+
+      /* ================= realtime (BroadcastChannel + WebRTC) ================= */
+      const peers = new Map(); // peerId -> {name, studying, subject, todayMin, weekMin, sessionSec, via}
+      let bc = null;
+      try { bc = new BroadcastChannel("minna-benkyo-live-v1"); } catch (e) { bc = null; }
+      const conns = []; // {pc, dc}
+      let lastBroadcast = 0;
+
+      function myStatePayload() {
+        return {
+          kind: "state", id: state.myId, name: state.myName,
+          studying: timer.running, subject: timer.running ? timerSubjectLabel() : "",
+          todayMin: todayMin(), weekMin: weekMin(), sessionSec: Math.floor(timerSeconds())
+        };
+      }
+      function sendRaw(obj) {
+        const s = JSON.stringify(obj);
+        if (bc) { try { bc.postMessage(s); } catch (e) {} }
+        conns.forEach((c) => { if (c.dc && c.dc.readyState === "open") { try { c.dc.send(s); } catch (e) {} } });
+      }
+      function broadcastState(force) {
+        const now = Date.now();
+        if (!force && now - lastBroadcast < 1500) return;
+        lastBroadcast = now;
+        sendRaw(myStatePayload());
+        updateConnPill();
+      }
+      function broadcastLog(text) { sendRaw({ kind: "log", id: state.myId, name: state.myName, text, time: nowTime() }); }
+      function handleIncoming(raw, via) {
+        let msg; try { msg = JSON.parse(raw); } catch (e) { return; }
+        if (!msg || msg.id === state.myId) return;
+        if (msg.kind === "state") {
+          peers.set(msg.id, { name: msg.name || "友達", studying: !!msg.studying, subject: msg.subject || "", todayMin: msg.todayMin || 0, weekMin: msg.weekMin || 0, sessionSec: msg.sessionSec || 0, via, lastSeen: Date.now() });
+          renderMembers();
+        } else if (msg.kind === "log") {
+          addFeed(msg.name, msg.text, msg.time);
+          toast(msg.name + "さんが記録しました");
+        } else if (msg.kind === "hello") {
+          addFeed(msg.name, "つながりました", msg.time);
+          broadcastState(true);
+        }
+      }
+      if (bc) { bc.onmessage = (ev) => handleIncoming(ev.data, "tab"); }
+      function updateConnPill() {
+        const open = conns.filter((c) => c.dc && c.dc.readyState === "open").length;
+        const tabPeers = [...peers.values()].filter((p) => p.via === "tab").length;
+        const total = open + tabPeers;
+        $("connDot").className = "dot" + (total > 0 ? " live" : "");
+        $("connText").textContent = total > 0 ? "接続中（" + total + "人）" : "未接続";
+        $("connPill").classList.toggle("on", total > 0);
+      }
+
+      /* ---- WebRTC manual signaling ---- */
+      function encodeDesc(desc) { return btoa(unescape(encodeURIComponent(JSON.stringify(desc)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+      function decodeDesc(code) { const b = code.trim().replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(decodeURIComponent(escape(atob(b)))); }
+      function waitIce(pc) {
+        return new Promise((res) => {
+          if (pc.iceGatheringState === "complete") return res();
+          const to = setTimeout(res, 3000);
+          pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(to); res(); } });
+        });
+      }
+      function newPC() {
+        const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+        const conn = { pc, dc: null };
+        conns.push(conn);
+        pc.onconnectionstatechange = () => { $("rtcStatus").textContent = "接続状態：" + pc.connectionState; updateConnPill(); };
+        return conn;
+      }
+      function wireDC(conn, dc) {
+        conn.dc = dc;
+        dc.onopen = () => { $("rtcStatus").textContent = "接続しました！リアルタイム同期中です"; sendRaw({ kind: "hello", id: state.myId, name: state.myName, time: nowTime() }); broadcastState(true); updateConnPill(); };
+        dc.onclose = () => { updateConnPill(); };
+        dc.onmessage = (ev) => handleIncoming(ev.data, "rtc");
+      }
+      $("hostCreateBtn").addEventListener("click", async () => {
+        try {
+          const conn = newPC();
+          wireDC(conn, conn.pc.createDataChannel("study"));
+          const offer = await conn.pc.createOffer();
+          await conn.pc.setLocalDescription(offer);
+          await waitIce(conn.pc);
+          $("hostOfferCode").value = encodeDesc(conn.pc.localDescription);
+          $("rtcStatus").textContent = "申請コードを発行しました。友達に送ってください。";
+        } catch (e) { $("rtcStatus").textContent = "申請コードの発行に失敗しました：" + e.message; }
+      });
+      $("guestJoinBtn").addEventListener("click", async () => {
+        try {
+          const code = $("guestOfferIn").value;
+          if (!code.trim()) { toast("申請コードを貼ってください"); return; }
+          const conn = newPC();
+          conn.pc.ondatachannel = (ev) => wireDC(conn, ev.channel);
+          await conn.pc.setRemoteDescription(decodeDesc(code));
+          const answer = await conn.pc.createAnswer();
+          await conn.pc.setLocalDescription(answer);
+          await waitIce(conn.pc);
+          $("guestAnswerCode").value = encodeDesc(conn.pc.localDescription);
+          $("rtcStatus").textContent = "返信コードを作成しました。申請した人に送ってください。";
+        } catch (e) { $("rtcStatus").textContent = "返信コードの作成に失敗しました：" + e.message; }
+      });
+      $("hostCompleteBtn").addEventListener("click", async () => {
+        try {
+          const code = $("hostAnswerIn").value;
+          if (!code.trim()) { toast("返信コードを貼ってください"); return; }
+          const conn = conns[conns.length - 1];
+          if (!conn) { toast("先に申請コードを発行してください"); return; }
+          await conn.pc.setRemoteDescription(decodeDesc(code));
+          $("rtcStatus").textContent = "接続処理中…";
+        } catch (e) { $("rtcStatus").textContent = "接続に失敗しました：" + e.message; }
+      });
+      function copyText(id, label) {
+        const el = $(id);
+        if (!el.value) { toast("まだコードがありません"); return; }
+        const done = () => toast(label + "をコピーしました");
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(el.value).then(done).catch(() => { el.select(); document.execCommand("copy"); done(); }); }
+        else { el.select(); document.execCommand("copy"); done(); }
+      }
+      $("hostCopyBtn").addEventListener("click", () => copyText("hostOfferCode", "申請コード"));
+      $("guestCopyBtn").addEventListener("click", () => copyText("guestAnswerCode", "返信コード"));
+
+      /* ================= feed ================= */
+      function addFeed(name, text, time) {
+        const ul = $("feedList");
+        const ph = ul.querySelector(".empty-note"); if (ph) ph.remove();
+        const li = document.createElement("li");
+        li.innerHTML = "<time>" + esc(time || nowTime()) + "</time><span><b>" + esc(name) + "</b> " + esc(text) + "</span>";
+        ul.prepend(li);
+        while (ul.children.length > 30) ul.removeChild(ul.lastChild);
+      }
+
+      /* ================= members ================= */
+      function memberCard(o) {
+        const div = document.createElement("div");
+        div.className = "member" + (o.me ? " me" : "");
+        const initial = esc((o.name || "?").slice(0, 1));
+        const statusHtml = o.connected === false
+          ? '<div class="member-status idle"><span class="dot"></span>未接続（接続すると今日の時間が表示されます）</div>'
+          : o.studying
+            ? '<div class="member-status studying"><span class="dot live"></span>勉強中' + (o.subject ? "：" + esc(o.subject) : "") + (o.sessionSec ? "（" + fmtClock(o.sessionSec) + "）" : "") + "</div>"
+            : '<div class="member-status idle"><span class="dot"></span>いまは休憩中</div>';
+        div.innerHTML =
+          '<div class="member-top"><div class="avatar" style="background:' + (o.color || "var(--blue)") + '">' + initial + '</div>' +
+          '<div class="member-name">' + esc(o.name) + (o.me ? "（あなた）" : "") + "</div></div>" +
+          statusHtml +
+          '<div class="member-min">' + (o.connected === false ? "—" : fmtMin(o.todayMin || 0)) + ' <small>今日の勉強</small></div>' +
+          '<div class="member-subject">直近7日：' + (o.connected === false ? "—" : fmtMin(o.weekMin || 0)) + "</div>";
+        return div;
+      }
+      const AVATAR_COLORS = ["#2b7de1", "#0ea5a4", "#f59e0b", "#ec6a9e", "#3aa655", "#7c6bd9", "#e0733e"];
+      function renderMembers() {
+        const wrap = $("members"); wrap.innerHTML = "";
+        wrap.appendChild(memberCard({ me: true, name: state.myName, studying: timer.running, subject: timerSubjectLabel(), sessionSec: Math.floor(timerSeconds()), todayMin: todayMin(), weekMin: weekMin(), color: AVATAR_COLORS[0] }));
+        const peerList = [...peers.values()];
+        const peerNames = new Set(peerList.map((p) => p.name));
+        peerList.forEach((p, i) => wrap.appendChild(memberCard({ name: p.name, studying: p.studying, subject: p.subject, sessionSec: p.sessionSec, todayMin: p.todayMin, weekMin: p.weekMin, color: AVATAR_COLORS[(i + 1) % AVATAR_COLORS.length] })));
+        state.friends.filter((f) => !peerNames.has(f.name)).forEach((f, i) => wrap.appendChild(memberCard({ name: f.name, connected: false, color: AVATAR_COLORS[(i + 3) % AVATAR_COLORS.length] })));
+        const total = 1 + peerList.length + state.friends.filter((f) => !peerNames.has(f.name)).length;
+        $("roomCount").textContent = "メンバー " + total + "人（接続中 " + peerList.length + "人）";
+        updateConnPill();
+      }
+
+      /* ================= records ================= */
+      function addRecord(qualId, field, minutes, sourceLabel) {
+        const q = qualById(qualId);
+        if (!q) { toast("先に「勉強追加」タブで勉強項目を追加してください"); return null; }
+        const rec = { id: "r" + (++recSeq), date: todayKey(), qualId, field: field || "分野なし", minutes };
+        state.records.push(rec);
+        const text = q.name + "・" + rec.field + " を " + fmtMin(minutes) + " 記録しました";
+        addFeed("あなた", text.replace(" を ", "・").replace(" 記録しました", "") + " を記録", nowTime());
+        broadcastLog(text);
+        broadcastState(true);
+        renderAll();
+        return rec;
+      }
+      function renderTodayRecords() {
+        const ul = $("todayRecords"); ul.innerHTML = "";
+        const list = todayRecords().slice().reverse();
+        if (!list.length) { ul.innerHTML = '<li class="empty-note" style="border:none">今日の記録はまだありません</li>'; return; }
+        list.forEach((r) => {
+          const q = qualById(r.qualId);
+          const li = document.createElement("li");
+          li.innerHTML = '<span class="qdot" style="background:' + q.color + '"></span><span>' + esc(q.name) + "・" + esc(r.field) + '</span><span class="mins">' + fmtMin(r.minutes) + '</span>';
+          const del = document.createElement("button");
+          del.className = "icon-btn"; del.textContent = "×"; del.setAttribute("aria-label", "記録を削除");
+          del.addEventListener("click", () => { state.records = state.records.filter((x) => x.id !== r.id); broadcastState(true); renderAll(); });
+          li.appendChild(del);
+          ul.appendChild(li);
+        });
+      }
+
+      /* ---- voice / text parsing ---- */
+      function parseStudyText(raw) {
+        let text = String(raw || "").replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+        let minutes = null;
+        let m = text.match(/(\d+)\s*時間\s*半/);
+        if (m) minutes = Number(m[1]) * 60 + 30;
+        if (minutes === null) { m = text.match(/(\d+)\s*時間(?:\s*(\d+)\s*分)?/); if (m) minutes = Number(m[1]) * 60 + (m[2] ? Number(m[2]) : 0); }
+        if (minutes === null && /半時間/.test(text)) minutes = 30;
+        if (minutes === null) { m = text.match(/(\d+)\s*分/); if (m) minutes = Number(m[1]); }
+        // category
+        let best = null;
+        state.quals.forEach((q) => {
+          const names = [q.name].concat(q.keywords);
+          if (names.some((n) => n && text.includes(n))) best = best || { qual: q, field: null };
+        });
+        state.quals.forEach((q) => {
+          q.fields.forEach((f) => { if (f && text.includes(f)) best = { qual: q, field: f }; });
+        });
+        if (!best) best = { qual: qualById(timer.qualId), field: null };
+        if (!best.qual) return { qual: null, field: "分野なし", minutes };
+        if (!best.field) {
+          const f = best.qual.fields.find((x) => text.includes(x));
+          best.field = f || "分野なし";
+        }
+        return { qual: best.qual, field: best.field, minutes };
+      }
+      function recordFromText(raw, viaLabel) {
+        const p = parseStudyText(raw);
+        if (!p.qual) {
+          $("parseMsg").className = "parse-msg err";
+          $("parseMsg").textContent = "まだ勉強項目がありません。「勉強追加」タブから自分の項目を追加してください。";
+          return false;
+        }
+        if (!p.minutes || p.minutes <= 0) {
+          $("parseMsg").className = "parse-msg err";
+          $("parseMsg").textContent = "分数が読み取れませんでした。「30分」「1時間」のように言ってみてください。";
+          return false;
+        }
+        addRecord(p.qual.id, p.field, Math.min(p.minutes, 1440));
+        $("parseMsg").className = "parse-msg ok";
+        $("parseMsg").textContent = "「" + raw + "」→ " + p.qual.name + "・" + p.field + " に " + fmtMin(p.minutes) + " を記録しました";
+        toast(p.qual.name + "・" + p.field + " " + fmtMin(p.minutes) + " を記録しました");
+        return true;
+      }
+      $("textLogBtn").addEventListener("click", () => {
+        const v = $("textLog").value.trim();
+        if (!v) { toast("記録したい内容を入力してください"); return; }
+        if (recordFromText(v, "文字")) $("textLog").value = "";
+      });
+      $("textLog").addEventListener("keydown", (e) => { if (e.key === "Enter") $("textLogBtn").click(); });
+
+      /* ---- SpeechRecognition ---- */
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recog = null, listening = false;
+      if (!SR) {
+        $("micBtn").disabled = true;
+        $("micPill").textContent = "音声認識は使えません";
+        $("micHint").textContent = "このブラウザでは音声認識が使えません。下の文字入力でも同じ自動判別で記録できます。";
+      } else {
+        recog = new SR();
+        recog.lang = "ja-JP";
+        recog.interimResults = true;
+        recog.continuous = false;
+        recog.onresult = (ev) => {
+          let interim = "", final = "";
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            if (ev.results[i].isFinal) final += ev.results[i][0].transcript;
+            else interim += ev.results[i][0].transcript;
+          }
+          $("transcript").textContent = final || interim || "聞き取り中…";
+          if (final) recordFromText(final, "音声");
+        };
+        recog.onend = () => { listening = false; $("micBtn").classList.remove("listening"); $("micPill").textContent = "マイク待機中"; $("micHint").textContent = "ボタンを押して話しかけてください"; };
+        recog.onerror = (ev) => {
+          listening = false; $("micBtn").classList.remove("listening");
+          $("micPill").textContent = "マイク待機中";
+          $("parseMsg").className = "parse-msg err";
+          $("parseMsg").textContent = ev.error === "not-allowed" ? "マイクの使用が許可されませんでした。ブラウザの設定でマイクを許可してください。" : "聞き取りに失敗しました。もう一度お試しください。";
+        };
+        $("micBtn").addEventListener("click", () => {
+          if (listening) { recog.stop(); return; }
+          try {
+            $("transcript").innerHTML = '<span class="ph">聞き取り中…話してください</span>';
+            $("parseMsg").textContent = "";
+            recog.start(); listening = true;
+            $("micBtn").classList.add("listening");
+            $("micPill").textContent = "聞き取り中…";
+            $("micHint").textContent = "「（項目名）を1時間した」のように話してください — もう一度押すと止まります";
+          } catch (e) {}
+        });
+      }
+
+      /* ================= selects & manual form ================= */
+      function fillQualSelect(sel, value) {
+        sel.innerHTML = "";
+        if (!state.quals.length) { const o = document.createElement("option"); o.value = ""; o.textContent = "（項目がありません）"; sel.appendChild(o); return; }
+        state.quals.forEach((q) => { const o = document.createElement("option"); o.value = q.id; o.textContent = q.name; sel.appendChild(o); });
+        if (value) sel.value = value;
+      }
+      function fillFieldSelect(sel, qualId, value) {
+        sel.innerHTML = "";
+        const q0 = qualById(qualId);
+        const opts = ["分野なし"].concat(q0 ? q0.fields : []);
+        opts.forEach((f) => { const o = document.createElement("option"); o.value = f; o.textContent = f; sel.appendChild(o); });
+        if (value && opts.includes(value)) sel.value = value;
+      }
+      function renderRecFields() {
+        const q = qualById($("recQual").value);
+        const wrap = $("recFields"); wrap.innerHTML = "";
+        if (!q) { wrap.innerHTML = '<span class="sub">項目がありません。「勉強追加」タブから追加してください</span>'; return; }
+        ["分野なし"].concat(q.fields).forEach((f) => {
+          const b = document.createElement("button");
+          b.className = "chip" + (state.recField === f ? " sel" : "");
+          b.textContent = f;
+          b.addEventListener("click", () => { state.recField = f; renderRecFields(); });
+          wrap.appendChild(b);
+        });
+      }
+      function initForms() {
+        fillQualSelect($("timerQual"), timer.qualId);
+        fillFieldSelect($("timerField"), timer.qualId, timer.field);
+        fillQualSelect($("recQual"), state.quals[0] ? state.quals[0].id : null);
+        const qm = $("quickMin"); qm.innerHTML = "";
+        [15, 30, 45, 60, 90].forEach((m) => {
+          const b = document.createElement("button"); b.className = "chip"; b.textContent = m + "分";
+          b.addEventListener("click", () => { $("recMin").value = m; });
+          qm.appendChild(b);
+        });
+        renderRecFields();
+      }
+      $("timerQual").addEventListener("change", () => { timer.qualId = $("timerQual").value; fillFieldSelect($("timerField"), timer.qualId); timer.field = $("timerField").value; broadcastState(true); renderMembers(); });
+      $("timerField").addEventListener("change", () => { timer.field = $("timerField").value; broadcastState(true); renderMembers(); });
+      $("recQual").addEventListener("change", () => { state.recField = "分野なし"; renderRecFields(); });
+      $("recAddBtn").addEventListener("click", () => {
+        const min = Number($("recMin").value);
+        if (!min || min <= 0) { toast("時間を入力してください"); return; }
+        addRecord($("recQual").value, state.recField, Math.min(min, 1440));
+        toast("記録を追加しました");
+      });
+      $("myName").addEventListener("change", () => { state.myName = $("myName").value.trim() || "ゆーき"; broadcastState(true); renderMembers(); });
+      $("goalInput").addEventListener("change", () => { state.weeklyGoal = Math.max(30, Number($("goalInput").value) || 600); renderStats(); });
+
+      /* ================= timer controls ================= */
+      let tickInt = null;
+      function renderTimer() {
+        $("timerDisplay").textContent = fmtClock(timerSeconds());
+        const st = $("timerState");
+        if (timer.running) { st.textContent = "勉強中：" + timerSubjectLabel(); st.className = "timer-state studying"; }
+        else if (timer.elapsed > 0) { st.textContent = "一時停止中：" + timerSubjectLabel(); st.className = "timer-state"; }
+        else { st.textContent = "止まっています"; st.className = "timer-state"; }
+        $("timerStartBtn").disabled = timer.running;
+        $("timerPauseBtn").disabled = !timer.running;
+        $("timerFinishBtn").disabled = timerSeconds() < 1;
+        $("timerStartBtn").textContent = timer.elapsed > 0 && !timer.running ? "再開する" : "スタート";
+      }
+      $("timerStartBtn").addEventListener("click", () => {
+        timer.running = true; timer.startStamp = Date.now();
+        if (!tickInt) tickInt = setInterval(() => { renderTimer(); broadcastState(false); if (Math.floor(timerSeconds()) % 5 === 0) renderMembers(); }, 500);
+        addFeed("あなた", timerSubjectLabel() + " の勉強を始めました", nowTime());
+        broadcastState(true); renderTimer(); renderMembers();
+      });
+      $("timerPauseBtn").addEventListener("click", () => {
+        timer.elapsed = timerSeconds(); timer.running = false;
+        broadcastState(true); renderTimer(); renderMembers();
+      });
+      $("timerFinishBtn").addEventListener("click", () => {
+        const min = Math.round(timerSeconds() / 60);
+        timer.elapsed = 0; timer.running = false;
+        if (tickInt) { clearInterval(tickInt); tickInt = null; }
+        if (min >= 1) { addRecord(timer.qualId, timer.field, min); toast("タイマー記録 " + fmtMin(min) + " を追加しました"); }
+        else toast("1分未満のため記録しませんでした");
+        broadcastState(true); renderTimer(); renderMembers();
+      });
+
+      /* ================= stats ================= */
+      function renderStats() {
+        $("statToday").textContent = fmtMin(todayMin());
+        $("statWeek").textContent = fmtMin(weekMin());
+        $("statStreak").textContent = streak() + "日";
+        const pct = Math.min(100, Math.round((weekMin() / state.weeklyGoal) * 100));
+        $("goalPct").textContent = pct;
+        $("goalFill").style.width = pct + "%";
+        $("goalText").textContent = fmtMin(weekMin()) + " / 目標" + fmtMin(state.weeklyGoal);
+        const chart = $("weekChart"); chart.innerHTML = "";
+        const days = last7(); const max = Math.max(60, ...days.map((d) => d.min));
+        days.forEach((d) => {
+          const col = document.createElement("div"); col.className = "bar-col";
+          col.innerHTML = '<div class="bar-v">' + (d.min ? fmtMin(d.min) : "") + '</div><div class="bar' + (d.today ? " today" : "") + '" style="height:' + Math.max(4, (d.min / max) * 74) + 'px"></div><div class="bar-d">' + d.dow + "</div>";
+          chart.appendChild(col);
+        });
+      }
+
+      /* ================= quals ================= */
+      function paceInfo(q) {
+        const d = daysUntil(q.examDate);
+        if (d === null) return null;
+        const studied = qualStudiedMin(q.id);
+        const targetMin = q.targetHours * 60 * DIFF[q.diff].buf;
+        const remain = Math.max(0, Math.round(targetMin - studied));
+        const perDay = d > 0 ? Math.ceil(remain / d) : remain;
+        return { days: d, studied, targetMin: Math.round(targetMin), remain, perDay, pct: targetMin > 0 ? Math.min(100, Math.round((studied / targetMin) * 100)) : 0 };
+      }
+      function renderQuals() {
+        const grid = $("qualGrid"); grid.innerHTML = "";
+        if (!state.quals.length) { grid.innerHTML = '<p class="sub" style="grid-column:1/-1;margin:4px 0">まだ勉強項目がありません。下のフォームから、自分の資格・科目と分野を追加してください。</p>'; return; }
+        state.quals.forEach((q) => {
+          const p = paceInfo(q);
+          const card = document.createElement("div");
+          card.className = "qual"; card.style.borderTopColor = q.color;
+          let cd = '<div class="countdown"><div class="cd-label">試験日未設定</div></div>';
+          if (p) {
+            cd = '<div class="countdown"><div class="cd-label">次の試験まで</div><div class="cd-num">' + (p.days >= 0 ? "あと" + p.days + "日" : "終了") + '</div><div class="cd-label">' + esc(q.examDate.replace(/-/g, "/")) + "</div></div>";
+          }
+          let pace = "";
+          if (p && q.targetHours > 0) {
+            pace = '<div class="pace-box">今日のノルマ目安 <span class="pace-num">' + fmtMin(p.perDay) + '</span><div class="sub">残り ' + fmtMin(p.remain) + " を " + Math.max(p.days, 0) + " 日で割った目安（難易度：" + DIFF[q.diff].label + "）</div>" +
+              '<div class="mini-progress"><div style="width:' + p.pct + "%;background:" + q.color + '"></div></div><div class="sub" style="margin-top:4px">進捗 ' + fmtMin(p.studied) + " / " + fmtMin(p.targetMin) + "（" + p.pct + "%）</div></div>";
+          } else if (p) {
+            pace = '<div class="pace-box"><div class="sub">目標総時間を入れると、1日あたりのノルマ目安を計算します</div></div>';
+          }
+          card.innerHTML =
+            '<div class="qual-top"><div class="qual-name">' + esc(q.name) + "</div>" + cd + "</div>" +
+            '<div class="qual-fields">' + q.fields.map((f) => "<span>" + esc(f) + "</span>").join("") + "</div>" +
+            '<div class="qual-meta"><span>この資格の累計：<b>' + fmtMin(qualStudiedMin(q.id)) + "</b></span></div>" + pace +
+            '<div class="qual-edit">' +
+            '<div><label class="f-label">試験日</label><input type="date" data-act="exam" value="' + esc(q.examDate) + '"></div>' +
+            '<div><label class="f-label">目標総時間（h）</label><input type="number" data-act="target" min="0" value="' + (q.targetHours || "") + '" placeholder="例：150"></div>' +
+            '<div><label class="f-label">難易度</label><select data-act="diff"><option value="easy"' + (q.diff === "easy" ? " selected" : "") + '>やさしい</option><option value="normal"' + (q.diff === "normal" ? " selected" : "") + '>標準</option><option value="hard"' + (q.diff === "hard" ? " selected" : "") + ">難しい</option></select></div>" +
+            "</div>";
+          card.querySelector('[data-act="exam"]').addEventListener("change", (e) => { q.examDate = e.target.value; renderAll(); });
+          card.querySelector('[data-act="target"]').addEventListener("change", (e) => { q.targetHours = Math.max(0, Number(e.target.value) || 0); renderAll(); });
+          card.querySelector('[data-act="diff"]').addEventListener("change", (e) => { q.diff = e.target.value; renderAll(); });
+          grid.appendChild(card);
+        });
+      }
+      $("newQualBtn").addEventListener("click", () => {
+        const name = $("newQualName").value.trim();
+        if (!name) { toast("資格名を入力してください"); return; }
+        const fields = $("newQualFields").value.split(/[,、]/).map((s) => s.trim()).filter(Boolean);
+        const q = mkQual(name, $("newQualColor").value, fields.length ? fields : ["分野なし"], [name], $("newQualExam").value, Number($("newQualTarget").value) || 0, $("newQualDiff").value);
+        if (q.fields.length === 1 && q.fields[0] === "分野なし") q.fields = [];
+        state.quals.push(q);
+        if (!timer.qualId) timer.qualId = q.id;
+        initForms(); renderAll();
+        $("newQualName").value = ""; $("newQualFields").value = "";
+        toast(name + " を追加しました");
+      });
+
+      /* ================= assignments ================= */
+      function assignBadge(a) {
+        if (a.done) return '<span class="badge">完了</span>';
+        const due = new Date(a.due);
+        if (isNaN(due.getTime())) return '<span class="badge">締切未設定</span>';
+        const diffMs = due - new Date();
+        const days = Math.floor(diffMs / 86400000);
+        if (diffMs < 0) return '<span class="badge over">期限切れ</span>';
+        if (days <= 0) return '<span class="badge over">今日まで！</span>';
+        if (days <= 3) return '<span class="badge soon">あと' + days + "日</span>";
+        return '<span class="badge">あと' + days + "日</span>";
+      }
+      function renderAssignments() {
+        const ul = $("assignList"); ul.innerHTML = "";
+        const list = state.assignments.slice().sort((a, b) => (a.done - b.done) || (a.due < b.due ? -1 : 1));
+        if (!list.length) { ul.innerHTML = '<li class="empty-note" style="border:none">課題はまだ登録されていません</li>'; return; }
+        list.forEach((a) => {
+          const li = document.createElement("li");
+          if (a.done) li.className = "done";
+          const d = new Date(a.due);
+          li.innerHTML = assignBadge(a) + '<div><div class="a-name">' + esc(a.subject) + '</div><div class="a-meta">' + (d.getMonth() + 1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + "まで" + (a.memo ? " ・ " + esc(a.memo) : "") + "</div></div>";
+          const btns = document.createElement("div");
+          btns.style.cssText = "margin-left:auto;display:flex;gap:4px";
+          const doneBtn = document.createElement("button"); doneBtn.className = "btn"; doneBtn.textContent = a.done ? "戻す" : "完了";
+          doneBtn.addEventListener("click", () => { a.done = !a.done; renderAll(); });
+          const delBtn = document.createElement("button"); delBtn.className = "icon-btn"; delBtn.textContent = "×"; delBtn.setAttribute("aria-label", "課題を削除");
+          delBtn.addEventListener("click", () => { state.assignments = state.assignments.filter((x) => x.id !== a.id); renderAll(); });
+          btns.appendChild(doneBtn); btns.appendChild(delBtn);
+          li.appendChild(btns);
+          ul.appendChild(li);
+        });
+      }
+      $("asAddBtn").addEventListener("click", () => {
+        const subject = $("asSubject").value.trim();
+        const due = $("asDue").value;
+        if (!subject) { toast("科目・課題名を入力してください"); return; }
+        if (!due || isNaN(new Date(due).getTime())) { toast("締切を最後まで入力してください"); return; }
+        state.assignments.push({ id: "a" + (++asSeq), subject, due, memo: $("asMemo").value.trim(), done: false });
+        $("asSubject").value = ""; $("asMemo").value = ""; $("asDue").value = "";
+        renderAll(); toast("課題を追加しました");
+      });
+
+      /* ================= calendar ================= */
+      let calCursor = new Date(); calCursor.setDate(1);
+      let calSelected = todayKey();
+      function renderCalendar() {
+        const y = calCursor.getFullYear(), mo = calCursor.getMonth();
+        $("calTitle").textContent = y + "年" + (mo + 1) + "月";
+        const grid = $("calGrid"); grid.innerHTML = "";
+        "日月火水木金土".split("").forEach((d) => { const el = document.createElement("div"); el.className = "cal-dow"; el.textContent = d; grid.appendChild(el); });
+        const first = new Date(y, mo, 1);
+        const start = new Date(y, mo, 1 - first.getDay());
+        const studiedDays = new Set(state.records.map((r) => r.date));
+        for (let i = 0; i < 42; i++) {
+          const d = new Date(start); d.setDate(start.getDate() + i);
+          const k = dateKey(d);
+          const btn = document.createElement("button");
+          btn.className = "cal-day" + (d.getMonth() !== mo ? " other" : "") + (k === todayKey() ? " today" : "") + (k === calSelected ? " selected" : "");
+          let dots = "";
+          state.quals.forEach((q) => { if (q.examDate === k) dots += '<i style="background:' + q.color + '"></i>'; });
+          if (state.assignments.some((a) => a.due.slice(0, 10) === k && !a.done)) dots += '<i style="background:var(--red)"></i>';
+          btn.innerHTML = "<span>" + d.getDate() + '</span><span class="cal-dots">' + dots + "</span>" + (studiedDays.has(k) ? '<span class="cal-studied"></span>' : '<span style="height:3px"></span>');
+          btn.addEventListener("click", () => { calSelected = k; renderCalendar(); });
+          grid.appendChild(btn);
+        }
+        // detail
+        const dd = $("dayDetail");
+        const items = [];
+        state.quals.forEach((q) => { if (q.examDate === calSelected) items.push("試験：" + q.name + (daysUntil(calSelected) !== null ? "（あと" + daysUntil(calSelected) + "日）" : "")); });
+        state.assignments.filter((a) => a.due.slice(0, 10) === calSelected).forEach((a) => items.push((a.done ? "課題（完了）：" : "課題締切：") + a.subject));
+        const dayMin = state.records.filter((r) => r.date === calSelected).reduce((a, r) => a + r.minutes, 0);
+        if (dayMin > 0) items.push("勉強：" + fmtMin(dayMin));
+        const pd = parseKey(calSelected);
+        dd.innerHTML = "<b>" + (pd.getMonth() + 1) + "月" + pd.getDate() + "日</b>" + (items.length ? "<ul>" + items.map((i) => "<li>" + esc(i) + "</li>").join("") + "</ul>" : '<div class="sub" style="margin-top:4px">予定はありません</div>');
+      }
+      $("calPrev").addEventListener("click", () => { calCursor.setMonth(calCursor.getMonth() - 1); renderCalendar(); });
+      $("calNext").addEventListener("click", () => { calCursor.setMonth(calCursor.getMonth() + 1); renderCalendar(); });
+      $("calTodayBtn").addEventListener("click", () => { calCursor = new Date(); calCursor.setDate(1); calSelected = todayKey(); renderCalendar(); });
+
+      /* ================= friends ================= */
+      function renderFriends() {
+        const ul = $("friendList"); ul.innerHTML = "";
+        if (!state.friends.length) { ul.innerHTML = '<li class="empty-note" style="border:none">まだフレンド登録がありません</li>'; return; }
+        state.friends.forEach((f) => {
+          const li = document.createElement("li");
+          const peer = [...peers.values()].find((p) => p.name === f.name);
+          li.innerHTML = "<span><b>" + esc(f.name) + "</b></span><span class=\"mins\" style=\"font-size:.84rem;color:var(--ink-2)\">" + (peer ? "接続中・今日 " + fmtMin(peer.todayMin) : "未接続") + "</span>";
+          const del = document.createElement("button"); del.className = "icon-btn"; del.textContent = "×"; del.setAttribute("aria-label", "フレンドを削除");
+          del.addEventListener("click", () => { state.friends = state.friends.filter((x) => x.id !== f.id); renderAll(); });
+          li.appendChild(del);
+          ul.appendChild(li);
+        });
+      }
+      $("friendAddBtn").addEventListener("click", () => {
+        const name = $("friendName").value.trim();
+        if (!name) { toast("友達の表示名を入力してください"); return; }
+        if (state.friends.some((f) => f.name === name)) { toast("その名前は登録済みです"); return; }
+        state.friends.push({ id: "f" + (++frSeq), name });
+        $("friendName").value = "";
+        renderAll(); toast(name + " さんをフレンド登録しました");
+      });
+      $("friendName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("friendAddBtn").click(); });
+
+      /* ================= alerts ================= */
+      function renderAlerts() {
+        const box = $("alerts"); const items = [];
+        state.assignments.filter((a) => !a.done).forEach((a) => {
+          const diffMs = new Date(a.due) - new Date();
+          const days = Math.floor(diffMs / 86400000);
+          if (diffMs < 0) items.push({ cls: "danger", text: "課題「" + a.subject + "」の締切を過ぎています" });
+          else if (days <= 0) items.push({ cls: "danger", text: "課題「" + a.subject + "」は今日が締切です！" });
+          else if (days <= 3) items.push({ cls: "warn", text: "課題「" + a.subject + "」の締切まであと" + days + "日" });
+        });
+        state.quals.forEach((q) => {
+          const p = paceInfo(q);
+          if (!p) return;
+          if (p.days >= 0 && p.days <= 7) items.push({ cls: p.days <= 3 ? "danger" : "warn", text: q.name + " の試験まであと" + p.days + "日" });
+          if (q.targetHours > 0 && p.days > 0 && p.perDay >= 240) items.push({ cls: "warn", text: q.name + " のペース注意：ノルマ目安が1日 " + fmtMin(p.perDay) + " になっています" });
+          if (q.targetHours > 0 && p.days === 0 && p.remain > 0) items.push({ cls: "danger", text: q.name + " は試験当日です。残り目安 " + fmtMin(p.remain) });
+        });
+        if (!items.length) { box.className = ""; box.innerHTML = ""; return; }
+        box.className = "show";
+        box.innerHTML = items.map((i) => '<div class="alert ' + i.cls + '"><span>⚠</span><span>' + esc(i.text) + "</span></div>").join("");
+      }
+
+      /* ================= render all ================= */
+      function renderAll() {
+        renderMembers(); renderTodayRecords(); renderStats(); renderQuals(); renderAssignments(); renderCalendar(); renderFriends(); renderAlerts();
+      }
+      /* ================= tabs ================= */
+      document.querySelectorAll(".tabbar button[data-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tabbar button[data-tab]").forEach((b) => b.classList.toggle("on", b === btn));
+          document.querySelectorAll("[data-panel]").forEach((p) => p.classList.toggle("on", p.getAttribute("data-panel") === btn.getAttribute("data-tab")));
+          window.scrollTo({ top: 0 });
+        });
+      });
+
+      /* ---- タブ再構成：音声カードをボイス専用タブへ移す ---- */
+      (function restructurePanels() {
+        var vp = document.getElementById("voicePanel");
+        var vs = document.querySelector('section[aria-label="音声で記録"]');
+        if (vp && vs) {
+          var grid = vs.parentElement;
+          vp.appendChild(vs);
+          if (grid && grid.children.length === 1) grid.style.gridTemplateColumns = "1fr";
+        }
+      })();
+
+      initForms();
+      renderTimer();
+      renderAll();
+      broadcastState(true);
+      setInterval(() => { renderAlerts(); }, 60000);
+      /* 定期的に自分の状態を送り直し、45秒以上応答のないメンバーは一覧から外す */
+      setInterval(() => {
+        broadcastState(true);
+        const now = Date.now();
+        let changed = false;
+        peers.forEach((p, id) => { if (p.lastSeen && now - p.lastSeen > 45000) { peers.delete(id); changed = true; } });
+        if (changed) renderMembers();
+      }, 15000);
+    </script>
+  </body>
+</html>
