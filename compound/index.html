@@ -88,7 +88,10 @@ main{padding-bottom:110px}
 .msg.u{margin-left:auto;background:var(--accent);color:#fff;border-bottom-right-radius:6px}
 .msg.a{background:transparent;border:none;border-bottom:1px solid var(--border);border-radius:0;max-width:100%;padding:12px 2px}
 .msg.mfoot{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}.mfoot .strong{border-color:var(--accent);color:var(--accent);font-weight:700}
-.recbig{width:88px;height:88px;border-radius:50%;border:none;background:var(--accent);color:var(--on-accent,#fff);font-size:38px;box-shadow:var(--shadow);cursor:pointer}
+.recbig{width:92px;height:92px;border-radius:50%;border:none;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--shadow);cursor:pointer}
+.rechalo{width:132px;height:132px;border-radius:50%;background:color-mix(in srgb,var(--accent) 14%, transparent);display:inline-flex;align-items:center;justify-content:center}
+.recprompt{font-size:21px;font-weight:700;margin-bottom:16px}
+.sheetx{background:transparent;border:none;font-size:24px;color:var(--muted);cursor:pointer;padding:4px 8px;line-height:1}
 .lvl{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin:8px 0}.lvl i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .12s}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:90;box-shadow:var(--shadow);font-size:14px}
 .toast button{background:transparent;border:none;color:var(--accent);font-weight:700;font-size:14px}
@@ -172,8 +175,7 @@ body[data-tab="coach"] #fab{display:none}
 
 <div class="sheet" id="recSheet">
   <div class="panel">
-    <h3 id="recTitle">音声で記録</h3>
-    <p class="muted">勤務先の機密情報・顧客情報は話さないでください。原文はまず端末内に保存され、AI送信はあなたが押した時だけ行われます。</p>
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="recTitle">記録する</h3><button id="btnCloseRec" class="sheetx" aria-label="閉じる">×</button></div>
     <div id="recLive" style="display:none">
       <div class="rec-time" id="recTime">0:00</div>
       <p class="small" style="text-align:center" id="recStatus">聞き取り中…</p>
@@ -182,18 +184,19 @@ body[data-tab="coach"] #fab{display:none}
     </div>
     <div id="recEdit">
       <input type="hidden" id="inpType" value="free">
-      <div style="text-align:center;padding:14px 0 6px">
-        <button id="btnStartRec" class="recbig" aria-label="録音開始">🎙</button>
-        <p style="font-weight:600;margin-top:10px">タップして、そのまま話してください</p>
-        <p class="small">分類や保存先は考えなくて大丈夫です。話した内容は、同意された範囲でAIが整理します。</p>
+      <div style="text-align:center;padding:18px 0 6px">
+        <p class="recprompt" id="recPrompt">今日は何がありましたか？</p>
+        <div class="rechalo"><button id="btnStartRec" class="recbig" aria-label="録音開始"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+        <p style="font-weight:700;font-size:19px;margin-top:14px">タップして話す</p>
+        <p class="small">AIが整理します</p>
       </div>
       <p class="muted" id="voiceSupport"></p>
-      <details style="margin-top:10px"><summary class="small">テキストで入力する（音声の結果の編集もこちら）</summary>
+      <details style="margin-top:14px"><summary class="small" style="text-align:center;list-style:none;cursor:pointer;padding:10px">⌨ 文字で入力する（音声の結果の編集もこちら）</summary>
       <textarea id="inpText" placeholder="話した内容、またはここに直接入力" style="margin-top:8px"></textarea>
       <div class="row" style="margin-top:8px"><button id="btnSaveRaw">保存する</button><button id="btnSaveAI" class="primary">保存してAIで分析する</button></div>
       </details>
       <p class="muted" id="aiHint"></p>
-      <div class="row" style="margin-top:10px"><button id="btnCloseRec" class="ghost">閉じる</button></div>
+      <p class="small" style="margin-top:12px">勤務先の機密情報・顧客情報は話さないでください。原文は端末内に保存され、AI送信は同意された範囲でのみ行われます。</p>
     </div>
   </div>
 </div>
@@ -215,7 +218,7 @@ body[data-tab="coach"] #fab{display:none}
 <div class="sheet" id="settingsSheet">
   <div class="panel">
     <h3>設定・データ</h3>
-    <p class="small" id="versionLine">COMPOUND バージョン 9.1（ビルド 25）</p>
+    <p class="small" id="versionLine">COMPOUND バージョン 9.1（ビルド 26）</p>
     <label>AIプロバイダ（分析に使う実AI）</label>
     <select id="setProvider"><option value="">未接続（記録・閲覧・タスクは使えます）</option><option value="gemini">Google Gemini（無料枠）</option><option value="groq">Groq（無料枠）</option></select>
     <label>APIキー（端末内にのみ保存。書き出しには含まれません）</label>
@@ -1143,7 +1146,8 @@ document.getElementById('btnBarCancel').onclick=cancelRec;
 document.getElementById('btnStartRec').onclick=startRec;
 
 /* ---------- Sheets & saving ---------- */
-function openSheet(id){document.getElementById(id).classList.add('open')}
+function recPromptText(){var h=new Date().getHours();if(h>=5&&h<11)return '今日はどんな一日にしますか？';if(h>=19||h<4)return '今日はどんな一日でしたか？';return '今日は何がありましたか？'}
+function openSheet(id){if(id==='recSheet'){var rp=document.getElementById('recPrompt');if(rp)rp.textContent=recPromptText()}document.getElementById(id).classList.add('open')}
 function closeSheet(id){document.getElementById(id).classList.remove('open')}
 document.getElementById('fab').onclick=function(){if(recording){finishRec();return}startRec()};
 document.getElementById('btnCloseRec').onclick=function(){closeSheet('recSheet')};
