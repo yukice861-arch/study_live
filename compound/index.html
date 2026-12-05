@@ -354,7 +354,7 @@ function detectPatterns(db){
 var byDate={};
 db.entries.forEach(function(e){var d=byDate[e.date]=byDate[e.date]||{sleep:false,fatigue:false,mistake:false,prep:false,success:false};
 var txt=e.rawText;if(/睡眠|寝不足|寝てない|眠い/.test(txt))d.sleep=true;if(/疲れ|疲労|だるい/.test(txt))d.fatigue=true;if(/準備/.test(txt))d.prep=true;
-if(e.structured)e.structured.experiences.forEach(function(x){if(x.kind==='mistake')d.mistake=true;if(x.kind==='success')d.success=true})});
+if(e.structured){e.structured.experiences.forEach(function(x){if(x.kind==='mistake')d.mistake=true;if(x.kind==='success')d.success=true});(e.structured.metrics||[]).forEach(function(m){if(/睡眠/.test(m.name||'')&&typeof m.value==='number'&&m.value<6)d.sleep=true})}});
 var days=Object.keys(byDate);var pats=[];
 function mk(factor,outcome,text){var sup=0,cnt=0,base=0,baseN=0;days.forEach(function(k){if(byDate[k][factor]){if(byDate[k][outcome])sup++;else cnt++}else{if(byDate[k][outcome])base++;baseN++}});if(sup>=2){var sorted=days.slice().sort();pats.push({text:text,support:sup,counter:cnt,factorDays:sup+cnt,totalDays:days.length,rateWith:Math.round(sup/(sup+cnt)*100),rateWithout:baseN?Math.round(base/baseN*100):null,periodFrom:sorted[0],periodTo:sorted[sorted.length-1],note:'相関の候補です。因果関係は断定できません。反例も併記しています。'})}}
 mk('sleep','mistake','睡眠不足の日にミスが記録されやすい可能性');
@@ -374,8 +374,11 @@ if(recent.some(function(f){return f.kind==='too_tough'}))ad.tone='soft';
 if(recent.some(function(f){return f.kind==='more_specific'}))ad.specificity='high';
 if(recent.some(function(f){return f.kind==='helpful'}))ad.lastHelpful=recent.filter(function(f){return f.kind==='helpful'}).slice(-1)[0].targetText;
 return ad}
-function buildCoachContext(db,query,today){
-var scored=db.entries.filter(function(e){return !e.excluded}).map(function(e){return {e:e,s:scoreEntryForQuery(db,e,query)}}).filter(function(x){return x.s>0.05}).sort(function(a,b){return b.s-a.s}).slice(0,6);
+function rankedCandidates(db,query,n){return db.entries.filter(function(e){return !e.excluded}).map(function(e){return {e:e,s:scoreEntryForQuery(db,e,query)}}).filter(function(x){return x.s>0.05}).sort(function(a,b){return b.s-a.s}).slice(0,n||12)}
+function buildCoachContext(db,query,today,episodeIds){
+var scored;
+if(episodeIds&&episodeIds.length){var byId={};db.entries.forEach(function(e){byId[e.id]=e});scored=episodeIds.map(function(id){return byId[id]}).filter(function(e){return e&&!e.excluded}).slice(0,6).map(function(e){return {e:e,s:1}})}
+else scored=rankedCandidates(db,query,6);
 var traits=activeTraits(db).map(function(t){return {category:TRAIT_CATS[t.category],text:t.text,kind:t.kind,confidence:t.confidence,count:t.count,usage:t.usage}});
 var procs=(db.principles||[]).filter(function(p){return p.status==='実証済み'}).map(function(p){return p.text});
 var fb=(db.feedback||[]).slice(-5).map(function(f){return f.kind+': '+f.targetText});
@@ -744,7 +747,7 @@ var _sum=(e.structured&&e.structured.insights&&e.structured.insights.length)?e.s
 var s='<button class="tl-row" data-openentry="'+e.id+'"><span class="tl-dot"></span><span class="tl-main"><span class="tl-title">'+esc(headline)+'</span>'+(_sum?'<span class="tl-sum">'+esc(_sum)+'</span>':'')+'<span class="tl-meta">'+fmtDate(e.date)+' ・ '+(e.reviewType==='night'?'夜の振り返り':(e.reviewType==='coach'?'AI相談':'自由記録'))+(_mod?' ・ '+esc(_mod):'')+' ・ '+(e.status==='structured'?'分析済み':(e.status==='audio'?'音声メモ':(e.status==='ai_failed'?'AI失敗（原文は無事）':'原文のみ')))+(e.excluded?' ・ 分析対象外':'')+'</span></span></button>';
 if(window.__openEntry!==e.id)return s;
 s+='<div class="card">';
-if(e.status==='audio')s+='<p class="small">🎙 音声メモ（'+(e.durationSec||0)+'秒）</p><audio controls data-audio="'+e.id+'" style="width:100%"></audio>'+(aiConfigured()?'<div class="row" style="margin-top:8px"><button data-transcribe="'+e.id+'">AIで文字起こしする</button></div>':'<p class="muted">文字起こしにはAI接続が必要です。設定でGroqまたはGeminiの無料キーを入れると、この音声を後から文字起こしできます。</p>');
+if(e.status==='audio')s+='<p class="small">🎙 音声メモ（'+(e.durationSec||0)+'秒）</p><audio controls data-audio="'+e.id+'" style="width:100%"></audio>'+(aiConfigured()?'<div class="row" style="margin-top:8px"><button data-transcribe="'+e.id+'">AIで文字起こし＋分析する</button></div><p class="small">このボタンで、音声の送信（文字起こし）と結果テキストの送信（AI分析）の2回が実行されます</p>':'<p class="muted">文字起こしにはAI接続が必要です。設定でGroqまたはGeminiの無料キーを入れると、この音声を後から文字起こしできます。</p>');
 s+='<details><summary>詳細（原文・操作）</summary><p class="small">'+esc(e.rawText)+'</p><p style="margin-top:6px"><button class="ghost" data-exclude="'+e.id+'">'+(e.excluded?'分析対象に戻す':'分析対象から除外する')+'</button></p></details>';
 if(e.structured&&e.structured.needs&&e.structured.needs.length)s+='<p class="small">この記録で求めていた対応（AI推定）：'+e.structured.needs.map(function(n){return '<span class="tag ai">'+esc(NEED_LABELS[n]||n)+'</span>'}).join('')+'</p>';
 if(e.structured){var st=e.structured;
@@ -860,7 +863,7 @@ var h='<div class="row" style="align-items:center;margin-bottom:8px"><span style
 if(window.__coachMode==='history')h+='<input id="chSearch" type="search" placeholder="過去の会話を検索" value="'+esc(q)+'" style="margin-bottom:6px">';
 if(!log.length)h+='<div class="card"><p>AIコーチです。あなたの記録をもとに答えます。記録がまだ少ない質問には「一般的な助言」と明示して答えます。まず話しかけてみてください。</p><p class="muted">例：「最近の自分の最大の課題は？」「同じミスを繰り返していない？」「明日の優先順位を決めて」</p></div>';
 h+='<div id="chatLog">'+shown.map(function(x){var m=x.m;if(m.role==='user')return '<div class="msg u">'+esc(m.text)+'</div>';
-var foot='<div class="mfoot"><button class="ghost" data-convo-save="'+x.i+'">記録に残す</button><button class="ghost" data-convo-todo="'+x.i+'">提案をToDoにする</button>'+(x.i===log.length-1?'<button class="ghost" id="chRegen">再生成</button>':'')+'</div>';
+var foot='<div class="mfoot"><button class="ghost" data-convo-save="'+x.i+'">記録に残す（AI分析も実行）</button><button class="ghost" data-convo-todo="'+x.i+'">提案をToDoにする</button>'+(x.i===log.length-1?'<button class="ghost" id="chRegen">再生成</button>':'')+'</div>';
 return '<div class="msg a"><span class="tag">'+(m.kind==='record'?'記録に基づく回答':'一般的な助言（記録に基づかない）')+'</span><br>'+esc(m.text)+foot+(m.refs&&m.refs.length?'<p class="muted" style="margin-top:6px">参照した記録：'+m.refs.map(esc).join('、')+'</p>':'')+'</div>'}).join('')+'</div>';
 if(window.__coachMode==='history')return h;
 if(window.__chBusy)h+='<p class="muted">考え中…</p>';
@@ -909,11 +912,12 @@ if(!q||window.__chBusy)return;db.coachLog.push({role:'user',text:q,ts:Date.now()
 if(!aiConfigured()){db.coachLog.push({role:'ai',kind:'general',text:'AIが未接続のため回答できません。設定から無料のAPIキーを接続してください（記録・タスク・分析は接続なしでも使えます）。',ts:Date.now()});saveDB();render();return}
 window.__chBusy=true;render();
 try{
-var scored=db.entries.filter(function(e){return!e.excluded}).map(function(e){return {e:e,s:scoreEntryForQuery(db,e,q)}}).filter(function(x){return x.s>0.05}).sort(function(a,b){return b.s-a.s}).slice(0,6);
+var cands=rankedCandidates(db,q,12);var scored=cands.slice(0,6);
+if(cands.length>6){try{var clist=cands.map(function(x,i){var t=x.e.structured&&x.e.structured.title?x.e.structured.title:'';return '['+i+'] '+x.e.date+' '+t+' '+x.e.rawText.slice(0,90)}).join('\n');var rout=await callAI('ユーザーの質問: '+q+'\n\n候補の記録:\n'+clist+'\n\n質問に答えるのに本当に役立つ記録だけを、関連の強い順に最大6件選び、JSONのみで答えてください: {"ids":[番号の配列]}','関連記録の選定（AIによる意味の並べ替え）');var rmm=String(rout).match(/\{[\s\S]*\}/);var rparsed=JSON.parse(rmm[0]);var rids=(rparsed.ids||[]).map(function(i){return cands[i]&&cands[i].e.id}).filter(Boolean);if(rids.length){var rby={};cands.forEach(function(x){rby[x.e.id]=x});scored=rids.map(function(id){return rby[id]}).filter(Boolean).slice(0,6)}}catch(re){}}
 var ans,kind,refs=[];
 if(!scored.length){kind='general';ans=await callAI('あなたは一般的な知識で助言するアシスタントです。本人の個人記録は参照できていません。一般論であることを前提に、具体的で実行可能な助言と、判断に必要な追加質問を日本語で簡潔に述べてください。\n質問: '+q,'AIコーチ相談（一般助言）')}
 else{kind='record';refs=scored.map(function(x){return x.e.date});
-var pc=buildCoachContext(db,q,todayStr());var mode=selectResponseMode(pc.needsOfLatest,db.settings.adaptation);
+var pc=buildCoachContext(db,q,todayStr(),scored.map(function(x){return x.e.id}));var mode=selectResponseMode(pc.needsOfLatest,db.settings.adaptation);
 var masterTxt=pc.master?['価値観: '+(pc.master.values||'未設定'),'ビジョン: '+(pc.master.vision||'未設定'),'制約: '+(pc.master.constraints||'未設定'),'行動原則: '+(pc.master.principles||'未設定'),'AIへの希望: '+(pc.master.aiWishes||'未設定')].join('\n'):'';
 var traitTxt=pc.traits.length?pc.traits.map(function(t){return '- ['+t.category+'/'+t.kind+'/確からしさ'+t.confidence+'/観測'+t.count+'回] '+t.text}).join('\n'):'（特性の根拠はまだ不足。決めつけない）';
 var dirTxt=adaptationDirectives(db).map(function(x){return '提案方針: '+x}).join('\n');
@@ -942,7 +946,7 @@ var scored=db.entries.map(function(e){return {e:e,s:bigramSim(q,e.rawText)}}).fi
 if(!scored.length){out.innerHTML='<p>関連する記録が見つかりませんでした。記録が不足しているため、一般論ではなく「分からない」と答えます。まず記録を増やしてください。</p>';bc.disabled=false;return}
 var refs=scored.map(function(x){return '<p class="small muted">根拠 ['+x.e.date+'] '+esc(x.e.rawText.slice(0,120))+'…</p>'}).join('');
 if(!aiConfigured()){out.innerHTML='<p><b>AI未接続のため、関連記録の検索結果のみ表示します：</b></p>'+refs;bc.disabled=false;return}
-try{var pc=buildCoachContext(db,q,todayStr());var mode=selectResponseMode(pc.needsOfLatest,db.settings.adaptation);
+try{var pc=buildCoachContext(db,q,todayStr(),scored.map(function(x){return x.e.id}));var mode=selectResponseMode(pc.needsOfLatest,db.settings.adaptation);
 var masterTxt=pc.master?['価値観: '+(pc.master.values||'未設定'),'ビジョン: '+(pc.master.vision||'未設定'),'制約: '+(pc.master.constraints||'未設定'),'行動原則: '+(pc.master.principles||'未設定'),'AIへの希望: '+(pc.master.aiWishes||'未設定')].join('\n'):'';
 var traitTxt=pc.traits.length?pc.traits.map(function(t){return '- ['+t.category+'/'+t.kind+'/確からしさ'+t.confidence+'/観測'+t.count+'回] '+t.text+(t.usage?'（活用法：'+t.usage+'）':'')}).join('\n'):'（人物分析は未同意または仮説なし。特性を決めつけない）';
 var procTxt=pc.procedures.length?pc.procedures.join('／'):'（まだ実証済みの方法なし）';
@@ -1002,8 +1006,8 @@ var entry={id:uid(),createdAt:new Date().toISOString(),date:todayStr(),source:'v
 entry.audioId=entry.id;
 db.entries.push(entry);saveDB();
 idbPutAudio(entry.id,blob).then(function(){
-finishToSheet('音声メモとして保存しました。「記録」タブに残っています。');
-if(aiConfigured()){transcribeEntryAudio(entry).then(function(){return autoStructure(entry)}).then(function(){alert('文字起こしとAI構造化が完了しました。「記録」タブと明日のダッシュボードに反映されています。');currentTab='record';render()}).catch(function(err){alert('音声メモは保存済みです。文字起こしは失敗しました（'+err.message+'）。「記録」タブから再試行できます。');currentTab='record';render()})}
+finishToSheet('音声メモとして保存しました。送信はまだ行われていません。文字起こしと分析は「記録」タブのボタンを押した時だけ実行されます。');
+if(false){transcribeEntryAudio(entry).then(function(){return autoStructure(entry)}).then(function(){alert('文字起こしとAI構造化が完了しました。「記録」タブと明日のダッシュボードに反映されています。');currentTab='record';render()}).catch(function(err){alert('音声メモは保存済みです。文字起こしは失敗しました（'+err.message+'）。「記録」タブから再試行できます。');currentTab='record';render()})}
 else{currentTab='record';render()}
 }).catch(function(){alert('音声の保存に失敗しました');currentTab='record';render()});
 }
