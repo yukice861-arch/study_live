@@ -332,8 +332,10 @@ return entry.structured.experiences.filter(function(x){return x.kind==='decision
 
 function recordSend(db,purpose,provider,entryIds){if(!db.sendLog)db.sendLog=[];db.sendLog.push({ts:new Date().toISOString(),purpose:purpose,provider:provider||'',entryIds:entryIds||[]});if(db.sendLog.length>100)db.sendLog=db.sendLog.slice(-100);return db.sendLog}
 /* retrieval v2: structured scoring, not string similarity alone */
+var QUERY_MODULE_HINTS={finance:['お金','家計','支出','収入','貯金','投資'],health:['睡眠','集中','体調','疲れ','運動'],career:['仕事','商談','営業','上司'],skills:['勉強','学習','資格','簿記'],relationships:['家族','友人','彼女','人間関係'],mind:['気分','不安','ストレス','メンタル']};
 function scoreEntryForQuery(db,e,query){
 var score=bigramSim(query,e.rawText);
+if(e.structured){var mods={};(e.structured.experiences||[]).forEach(function(x){if(x.module)mods[x.module]=1});for(var hm in QUERY_MODULE_HINTS){if(mods[hm]&&QUERY_MODULE_HINTS[hm].some(function(w){return query.indexOf(w)>=0})){score+=0.25;break}}}
 if(e.structured){(e.structured.experiences||[]).forEach(function(x){score+=bigramSim(query,x.text)*0.35})}
 (db.traits||[]).forEach(function(t){if(t.active&&t.userStatus!=='denied'&&t.evidenceIds.indexOf(e.id)>=0&&bigramSim(query,t.text)>0.15)score+=0.25});
 var days=Math.round((new Date(dateStr(new Date()))-new Date(e.date))/86400000);if(days<=7)score+=0.05;
@@ -374,7 +376,8 @@ if(t.counterIds.length>=2&&t.kind==='supported'){t.kind='hypothesis';t.confidenc
 if(t.counterIds.length>t.count&&t.count>0){t.confidence='低'}
 return t}
 function applyInterview(db,answers){
-var a=answers||{};var m=db.master;
+var a=answers||{};var m=db.master;if(!db.masterHistory)db.masterHistory=[];
+['values','vision','constraints','principles','aiWishes','phase'].forEach(function(f){var key=f==='goal1y'?null:f;if(key&&a[key]&&m[key]&&a[key]!==m[key])db.masterHistory.push({field:key,from:m[key],to:a[key],date:new Date().toISOString().slice(0,10)})});
 if(a.values)m.values=a.values;if(a.vision)m.vision=a.vision;if(a.constraints)m.constraints=a.constraints;if(a.aiWishes)m.aiWishes=a.aiWishes;if(a.phase)m.phase=a.phase;
 if(a.principles)m.principles=a.principles;
 m.updatedAt=new Date().toISOString();
@@ -589,7 +592,7 @@ var MASTER_FIELDS=[['values','大切にしている価値観'],['vision','長期
 function masterCardHTML(){var md=db.master||{};return '<div class="card"><h2>Personal Master Data（すべての提案の正本）</h2><p class="muted">ここが唯一の正本です。AIコーチ・資源配分はこの内容を参照します。AIの推測ではなく、あなたが書いた内容だけが入ります。</p>'+MASTER_FIELDS.map(function(f){return '<div class="kv"><span>'+f[1]+'</span><b>'+(md[f[0]]?esc(md[f[0]]):'<span class="muted">未設定</span>')+'</b></div><button class="ghost" data-master="'+f[0]+'">編集</button>'}).join('')+'</div>'}
 function viewSelf(){
 if(!db.settings.personalAnalysis){
-return masterCardHTML()+'<div class="card"><h3>自己理解（Personal Intelligence）</h3><p>記録からあなたの特性・傾向をAIが少しずつ理解し、助言に活かす機能です。</p><p class="small">・特性は一度の発言では断定せず「仮説」として貯め、複数の記録と本人の確認で育てます<br>・根拠となった記録はいつでも確認でき、同意・修正・否定・削除ができます<br>・否定した特性は以後一切使われません<br>・分析データは端末内にのみ保存され、外部送信は構造化の時にあなたが選んだ記録だけです</p><button id="btnEnablePI" class="primary" style="margin-top:10px">内容を理解して、人物分析を有効にする</button></div>'}
+return masterCardHTML()+((db.masterHistory&&db.masterHistory.length)?'<div class="card"><h3>Master Dataの変更履歴（古い情報との矛盾をここで確認できます）</h3>'+db.masterHistory.slice(-5).reverse().map(function(x){return '<p class="small">'+esc(x.date)+' '+esc(x.field)+'：<br>旧「'+esc(x.from)+'」→ 新「'+esc(x.to)+'」</p>'}).join('')+'</div>':'')+'<div class="card"><h3>自己理解（Personal Intelligence）</h3><p>記録からあなたの特性・傾向をAIが少しずつ理解し、助言に活かす機能です。</p><p class="small">・特性は一度の発言では断定せず「仮説」として貯め、複数の記録と本人の確認で育てます<br>・根拠となった記録はいつでも確認でき、同意・修正・否定・削除ができます<br>・否定した特性は以後一切使われません<br>・分析データは端末内にのみ保存され、外部送信は構造化の時にあなたが選んだ記録だけです</p><button id="btnEnablePI" class="primary" style="margin-top:10px">内容を理解して、人物分析を有効にする</button></div>'}
 var h=masterCardHTML()+'<div class="card"><h3>AIが理解しているあなた</h3><p class="muted">固定的なラベルではなく、記録とともに変わり続ける仮説の集まりです。違うと思ったら否定・修正してください。</p></div>';
 function traitCard(t){return '<div style="padding:8px 0;border-bottom:1px solid var(--border)"><span class="tag">'+esc(TRAIT_CATS[t.category])+'</span><span class="tag hyp">'+traitKindLabel(t)+'・確からしさ'+t.confidence+'</span><br>'+esc(t.text)+'<br><span class="muted">根拠 '+t.evidenceIds.length+'件（初回 '+t.firstSeen+'／最終 '+t.lastSeen+'）</span> '+t.evidenceIds.map(function(id){return entryLink(id)}).join('')+'<br><button class="ghost" data-tagree="'+t.id+'">合っている</button><button class="ghost" data-tcorrect="'+t.id+'">修正する</button><button class="ghost" data-tdeny="'+t.id+'">違う（今後使わない）</button><button class="ghost" data-tdelete="'+t.id+'">削除</button></div>'}
 var strengths=activeTraits(db).filter(function(t){return t.category==='C'});
@@ -676,7 +679,7 @@ var mb=m.querySelector('#btnMonthly');if(mb)mb.onclick=async function(){mb.disab
 var wg=m.querySelector('#btnWeekly');if(wg)wg.onclick=async function(){wg.disabled=true;wg.textContent='生成中…';var out=m.querySelector('#weeklyOut');try{var since=addDays(todayStr(),-7);var src=db.entries.filter(function(e){return e.date>=since}).map(function(e){return '['+e.date+'] '+e.rawText}).join('\n');if(!src){out.innerHTML='<p class="empty">直近7日の記録がありません</p>';return}var txt=await callAI('以下は直近7日の個人の成長記録です。要約ではなく「最も成長した点／最も重要な学び／繰り返したミス／改善策の有効性／現在のボトルネック／次週やめること・続けること・始めること／次週の行動計画」を、記録に根拠があるものだけ、根拠のない推測は仮説と明記して、日本語で簡潔にまとめてください。JSONではなく文章で答えてください。\n'+src,'週次レビュー生成');out.innerHTML='<p class="small" style="white-space:pre-wrap">'+esc(txt)+'</p>'}catch(err){out.innerHTML='<p class="small">失敗しました：'+esc(err.message)+'</p>'}finally{wg.disabled=false;wg.textContent='AIで週次レビューを作る'}};
 var gp=m.querySelector('#goalParent');if(gp)gp.innerHTML='<option value="">なし</option>'+db.goals.map(function(g){return '<option value="'+g.id+'">'+esc(g.text)+'</option>'}).join('');
 var ag=m.querySelector('#btnAddGoal');if(ag)ag.onclick=function(){var t=m.querySelector('#goalText').value.trim();if(!t)return;db.goals.push({id:uid(),text:t,area:m.querySelector('#goalArea').value.trim(),horizon:m.querySelector('#goalHorizon').value,parentId:m.querySelector('#goalParent').value||null});saveDB();render()};
-m.querySelectorAll('[data-master]').forEach(function(b){b.onclick=function(){var k=b.dataset.master;var label=(MASTER_FIELDS.find(function(f){return f[0]===k})||[])[1]||k;var v=prompt(label+'を入力してください（空にすると未設定に戻ります）',db.master[k]||'');if(v!==null){db.master[k]=v.trim();db.master.updatedAt=new Date().toISOString();saveDB();render()}}});
+m.querySelectorAll('[data-master]').forEach(function(b){b.onclick=function(){var k=b.dataset.master;var label=(MASTER_FIELDS.find(function(f){return f[0]===k})||[])[1]||k;var v=prompt(label+'を入力してください（空にすると未設定に戻ります）',db.master[k]||'');if(v!==null){if(!db.masterHistory)db.masterHistory=[];if(db.master[k]&&v.trim()&&v.trim()!==db.master[k])db.masterHistory.push({field:k,from:db.master[k],to:v.trim(),date:todayStr()});db.master[k]=v.trim();db.master.updatedAt=new Date().toISOString();saveDB();render()}}});
 m.querySelectorAll('[data-gap-skip]').forEach(function(b){b.onclick=function(){db.dismissedGaps[b.dataset.gapSkip]=todayStr();saveDB();render()}});
 m.querySelectorAll('[data-gap-answer]').forEach(function(b){b.onclick=function(){db.dismissedGaps[b.dataset.gapAnswer]=todayStr();saveDB();openSheet('recSheet')}});
 m.querySelectorAll('[data-decision-result]').forEach(function(b){b.onclick=function(){var d=db.decisions.find(function(x){return x.id===b.dataset.decisionResult});var v=prompt('この意思決定の結果はどうでしたか？');if(v&&v.trim()){d.outcome=v.trim();saveDB();render()}}});
