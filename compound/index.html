@@ -117,6 +117,9 @@ input[type=text],input[type=search],input[type=number],input[type=date],select,t
 .tabs button.active{color:var(--accent)}
 #fab{background:linear-gradient(135deg,var(--accent),var(--hero2));box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 45%,transparent);border:none}
 body[data-tab="coach"] #fab{display:none}
+#fab{position:static;width:42px;height:42px;box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 35%,transparent);flex:none}
+#fab svg{width:21px;height:21px}
+#fab.recording{background:var(--bad)}
 .tl-row{display:flex;gap:12px;padding:13px 2px;border-bottom:1px solid var(--border);cursor:pointer;background:none;border-left:none;border-right:none;border-top:none;width:100%;text-align:left;color:var(--text)}
 .tl-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-top:8px}
 .tl-main{flex:1;min-width:0}
@@ -144,9 +147,9 @@ body[data-tab="coach"] #fab{display:none}
 </style>
 </head>
 <body>
-<header><div><div class="htitle" id="hdrTitle">今日</div><div class="date" id="hdrDate"></div></div><button class="iconbtn" id="btnSettings" aria-label="設定"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2.1-1.63-2-3.46-2.49 1a7 7 0 0 0-2.42-1.4L13.66 2.6h-3.32l-.39 2.51a7 7 0 0 0-2.42 1.4l-2.49-1-2 3.46L5.14 10.6a7 7 0 0 0 0 2.8l-2.1 1.63 2 3.46 2.49-1a7 7 0 0 0 2.42 1.4l.39 2.51h3.32l.39-2.51a7 7 0 0 0 2.42-1.4l2.49 1 2-3.46-2.1-1.63c.1-.45.14-.92.14-1.4Z"/></svg></button></header>
+<header><div><div class="htitle" id="hdrTitle">今日</div><div class="date" id="hdrDate"></div></div><span style="display:flex;gap:2px;align-items:center"><button id="fab" aria-label="音声で記録"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></button><button class="iconbtn" id="btnSettings" aria-label="設定"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2.1-1.63-2-3.46-2.49 1a7 7 0 0 0-2.42-1.4L13.66 2.6h-3.32l-.39 2.51a7 7 0 0 0-2.42 1.4l-2.49-1-2 3.46L5.14 10.6a7 7 0 0 0 0 2.8l-2.1 1.63 2 3.46 2.49-1a7 7 0 0 0 2.42 1.4l.39 2.51h3.32l.39-2.51a7 7 0 0 0 2.42-1.4l2.49 1 2-3.46-2.1-1.63c.1-.45.14-.92.14-1.4Z"/></svg></button></span></header>
 <main id="main"></main>
-<button id="fab" aria-label="音声で記録"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></button>
+
 <nav class="tabs" id="tabs"></nav>
 <div id="recBar">
 <div class="row" style="align-items:center"><span class="t">● 録音中 <span id="barTime">0:00</span></span><span class="muted" id="barStatus">話してください</span></div>
@@ -690,7 +693,7 @@ var snH=strategyNow(db,todayStr());var aplH=allocationPlans(db,todayStr());var s
 if(snH.focus){h+='<div class="hero"><h2>今日の戦略</h2><p class="display">'+esc(snH.focus.title)+'：'+esc(snH.focus.detail)+'</p><p class="muted">理由：'+esc(snH.focus.reason)+'</p>'+(snH.provenMethods.length?'<p class="small">活用する過去の学び：'+esc(snH.provenMethods[0])+'</p>':'')+((stdH.deferList.length||stdH.stopList.length)?'<p class="small"><b>今日やらなくてよいこと：</b>'+stdH.stopList.concat(stdH.deferList).slice(0,3).map(esc).join('／')+'</p>':'')+'</div>';
 if(p.priorityTasks.length)h+='<div class="card"><h2>最優先アクション（今日・最大3件）</h2>'+p.priorityTasks.slice(0,3).map(function(t,i){return '<label class="check" style="border:none;padding:5px 0"><input type="checkbox" data-taskdone="'+t.id+'"><span style="'+(i===0?'font-size:18px;font-weight:600':'')+'">'+esc(t.text)+'</span></label>'}).join('')+'</div>'}
 if(!snH.focus&&p.hasData){h+='<div class="hero"><h2>今日の戦略</h2><p class="display">'+(p.priorityTasks.length?'最優先は「'+esc(p.priorityTasks[0].text)+'」':'まず今日の記録から始めましょう')+'</p><p class="muted">戦略を立てる材料（記録・目標・ボトルネック）がまだ十分ではありません。記録が増えると、ここに根拠のある戦略が出ます。</p></div>'}
-if(!p.hasData)return '<div class="card"><h3>ようこそ、COMPOUNDへ</h3><p>最初に3分の面談をすると、あなたの価値観や目標をもとに提案が最適化されます（スキップ可）。</p><p><button class="primary" id="btnStartInterview">初回面談をはじめる</button></p><p>右下のマイクボタンから、今日あったことを1分話すだけで始まります。話した内容はAIが構造化し、明日の朝ここに「今日の行動指針」として出ます。</p><p class="muted">AI構造化を使うには「設定」から無料のAPIキーを接続してください（任意。未接続でも記録・タスクは使えます）。</p></div>';
+if(!p.hasData)return '<div class="card"><h3>ようこそ、COMPOUNDへ</h3><p>最初に3分の面談をすると、あなたの価値観や目標をもとに提案が最適化されます（スキップ可）。</p><p><button class="primary" id="btnStartInterview">初回面談をはじめる</button></p><p>上部のマイクボタンから、今日あったことを1分話すだけで始まります。話した内容はAIが構造化し、明日の朝ここに「今日の行動指針」として出ます。</p><p class="muted">AI構造化を使うには「設定」から無料のAPIキーを接続してください（任意。未接続でも記録・タスクは使えます）。</p></div>';
 var _cs=currentState(db,todayStr());var _sl=metricSeries(db,'睡眠時間');var _chips=[];if(_sl.length)_chips.push('睡眠 '+_sl[_sl.length-1].value+'時間');_cs.slice(0,2).forEach(function(x){_chips.push(x.text)});if(_chips.length)h+='<div class="cond" style="margin-bottom:12px">'+_chips.map(function(c){return '<span class="cp">'+esc(c)+'</span>'}).join('')+'</div>';
 if(p.theme)h+='<div class="card"><h2>今日のテーマ</h2><p class="big">'+esc(p.theme.text)+'</p><p class="muted">選定理由：'+esc(p.theme.reason)+entryLink(p.theme.entryId)+'</p></div>';
 if(p.carried.length)h+='<div class="card"><h2>昨日からの持ち越し</h2><ul class="clean">'+p.carried.map(function(t){return '<li>'+esc(t.text)+'</li>'}).join('')+'</ul></div>';
@@ -723,7 +726,7 @@ var mode=window.__recMode||'list';var tl=lifeTimeline(db,window.__tlFilter||null
 var h='<div class="chips"><button class="chip '+(mode==='list'?'on':'')+'" data-mode="list">記録</button><button class="chip '+(mode==='timeline'?'on':'')+'" data-mode="timeline">人生タイムライン</button></div>';
 if(mode==='timeline'){h+='<div class="card"><div class="chips"><button class="chip" data-tl="">すべて</button><button class="chip" data-tl="success">成功</button><button class="chip" data-tl="mistake">失敗</button><button class="chip" data-tl="decision">意思決定</button><button class="chip" data-tl="learning">学び</button></div>'+(tl.length?tl.map(function(x){return '<p style="padding:5px 0"><span class="tag">'+esc(x.date)+'</span> <span class="tag">'+esc({success:'成功',mistake:'失敗',decision:'意思決定',learning:'学び'}[x.kind]||x.kind)+'</span> '+esc(x.text)+'</p>'}).join(''):'<p class="empty">まだ重要な経験の記録がありません。記録が構造化されると、成功・失敗・意思決定・学びがここに並びます。</p>')+'</div>';return h}
 h+='<input id="recSearch" type="search" placeholder="記録を検索（言葉を入力）" value="'+esc(window.__recQuery||'')+'" style="margin:4px 0 10px">';
-if(!db.entries.length)return h+'<div class="card"><p>まだ記録がありません。右下のマイクから、今日あったことを1分話してみてください。最初の記録から、AIの分析が始まります。</p></div>';
+if(!db.entries.length)return h+'<div class="card"><p>まだ記録がありません。上部のマイクから、今日あったことを1分話してみてください。最初の記録から、AIの分析が始まります。</p></div>';
 var q=(window.__recQuery||'').trim();
 var list=db.entries.slice().reverse().filter(function(e){return !q||e.rawText.indexOf(q)>=0});
 if(!list.length)return h+'<p class="empty">「'+esc(q)+'」に一致する記録はありません</p>';
