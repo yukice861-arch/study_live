@@ -88,6 +88,7 @@ main{padding-bottom:110px}
 .msg.u{margin-left:auto;background:var(--accent);color:#fff;border-bottom-right-radius:6px}
 .msg.a{background:transparent;border:none;border-bottom:1px solid var(--border);border-radius:0;max-width:100%;padding:12px 2px}
 .msg.mfoot{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}.mfoot .strong{border-color:var(--accent);color:var(--accent);font-weight:700}
+.lvl{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin:8px 0}.lvl i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .12s}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:90;box-shadow:var(--shadow);font-size:14px}
 .toast button{background:transparent;border:none;color:var(--accent);font-weight:700;font-size:14px}
 .sheetwrap{position:fixed;inset:0;background:rgba(10,10,20,.45);z-index:95;display:flex;align-items:flex-end}
@@ -162,9 +163,11 @@ body[data-tab="coach"] #fab{display:none}
 <nav class="tabs" id="tabs"></nav>
 <div id="recBar">
 <div class="row" style="align-items:center"><span class="t">● 録音中 <span id="barTime">0:00</span></span><span class="muted" id="barStatus">話してください</span></div>
-<div class="txt"><span id="barFinal"></span><span class="interim" id="barInterim"></span></div>
+<div class="lvl"><i id="lvlFill"></i></div><div class="txt"><span id="barFinal"></span><span class="interim" id="barInterim"></span></div>
 <div class="row"><button id="btnBarStop" class="primary">停止して確認</button><button id="btnBarCancel" class="danger">キャンセル</button></div>
 </div>
+
+<div class="sheet" id="doneSheet"><div class="panel"><h3 id="doneTitle">保存しました</h3><div id="doneBody"></div><div id="doneAnalyzeRow" style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="primary" id="btnDoneActions">今日の行動を見る</button><button id="btnDoneDetail">記録の詳細</button><button class="ghost" id="btnDoneClose">閉じる</button></div></div></div>
 
 <div class="sheet" id="recSheet">
   <div class="panel">
@@ -728,6 +731,7 @@ if(p.priorityTasks.length){var _pt=p.priorityTasks;h+='<div class="card"><h2>最
 if(!snH.focus&&p.hasData){h+='<div class="hero"><h2>今日の戦略</h2><p class="display">'+(p.priorityTasks.length?'最優先は「'+esc(p.priorityTasks[0].text)+'」':'まずは今日の出来事を、1分話してみてください')+'</p><p class="muted">記録がたまると、あなたの傾向から「明日の一手」を提案できるようになります。難しく考えず、声に出すだけで大丈夫です。</p>'+(p.priorityTasks.length?'':'<p style="margin-top:12px"><button class="primary" data-fabgo="1">話して記録する</button></p>')+'</div>'}
 if(!p.hasData)return '<div class="card"><h3>ようこそ、COMPOUNDへ</h3><p>最初に3分の面談をすると、あなたの価値観や目標をもとに提案が最適化されます（スキップ可）。</p><p><button class="primary" id="btnStartInterview">初回面談をはじめる</button></p><p>上部のマイクボタンから、今日あったことを1分話すだけで始まります。話した内容はAIが整理し、明日の朝ここに「今日の行動指針」として出ます。</p><p class="muted">AI分析を使うには「設定」から無料のAPIキーを接続してください（任意。未接続でも記録・タスクは使えます）。</p></div>';
 if(!aiConfigured())h+='<div class="card"><h3>AI未接続でも使えます</h3><p class="small">記録・タスク・分析はこのまま使えます。無料のAIキーを接続すると、話した内容をAIが整理し、明日の一手を提案します。</p><p style="margin-top:8px"><button class="ghost" data-opensettings="1">設定を開いて接続する</button></p></div>';
+h+='<p class="small" style="margin:2px 2px 10px">目標・改善実験・意思決定は <a href="#" data-goto="growth">分析</a>、自分の教科書と人物理解は <a href="#" data-goto="self">自分</a> にあります</p>';
 var _cs=currentState(db,todayStr());var _sl=metricSeries(db,'睡眠時間');var _chips=[];if(_sl.length)_chips.push('睡眠 '+_sl[_sl.length-1].value+'時間');_cs.slice(0,2).forEach(function(x){_chips.push(x.text)});if(_chips.length)h+='<div class="cond" style="margin-bottom:12px">'+_chips.map(function(c){return '<span class="cp">'+esc(c)+'</span>'}).join('')+'</div>';
 if(p.theme)h+='<div class="card"><h2>今日のテーマ</h2><p class="big">'+esc(p.theme.text)+'</p><p class="muted">選定理由：'+esc(p.theme.reason)+entryLink(p.theme.entryId)+'</p></div>';
 if(p.carried.length)h+='<div class="card"><h2>昨日からの持ち越し</h2><ul class="clean">'+p.carried.map(function(t){return '<li>'+esc(t.text)+'</li>'}).join('')+'</ul></div>';
@@ -761,6 +765,7 @@ function kindLabel(k){return {success:'成功',mistake:'ミス',advice:'助言',
 function viewRecord(){
 var mode=window.__recMode||'list';var tl=lifeTimeline(db,window.__tlFilter||null);
 var h='<div class="chips"><button class="chip '+(mode==='list'?'on':'')+'" data-mode="list">記録</button><button class="chip '+(mode==='timeline'?'on':'')+'" data-mode="timeline">人生タイムライン</button></div>';
+h+='<p style="margin:10px 0"><button class="primary" data-fabgo="1" style="width:100%">🎙 話して記録する</button></p>';
 if(mode==='timeline'){h+='<div class="card"><div class="chips"><button class="chip" data-tl="">すべて</button><button class="chip" data-tl="success">成功</button><button class="chip" data-tl="mistake">失敗</button><button class="chip" data-tl="decision">意思決定</button><button class="chip" data-tl="learning">学び</button></div>'+(tl.length?tl.map(function(x){return '<p style="padding:5px 0"><span class="tag">'+esc(x.date)+'</span> <span class="tag">'+esc({success:'成功',mistake:'失敗',decision:'意思決定',learning:'学び'}[x.kind]||x.kind)+'</span> '+esc(x.text)+'</p>'}).join(''):'<p class="empty">まだ重要な経験の記録がありません。記録が構造化されると、成功・失敗・意思決定・学びがここに並びます。</p>')+'</div>';return h}
 h+='<input id="recSearch" type="search" placeholder="記録を検索（言葉を入力）" value="'+esc(window.__recQuery||'')+'" style="margin:4px 0 10px">';
 if(!db.entries.length)return h+'<div class="card"><p>まだ記録がありません。上部のマイクから、今日あったことを1分話してみてください。最初の記録から、AIの分析が始まります。</p></div>';
@@ -834,7 +839,7 @@ return h}
 
 function viewGrowth(){
 var navCard='<div style="margin-bottom:6px"><button class="navlink" data-goto="knowledge"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg></span>知識・教科書<span class="arr">›</span></button><button class="navlink" data-goto="knowledge"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14"/></svg></span>人生戦略マップ<span class="arr">›</span></button><button class="navlink" data-goto="knowledge"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M5 21h14M12 6l-5 1 5-1 5 1M7 7l-2.5 6a3.5 3.5 0 0 0 5 0L7 7ZM17 7l-2.5 6a3.5 3.5 0 0 0 5 0L17 7Z"/></svg></span>意思決定の記録<span class="arr">›</span></button><button class="navlink" data-scrollto="expLab"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 3h4M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7.5 15h9"/></svg></span>改善実験ラボ<span class="arr">›</span></button></div>';
-var st=growthStats(db,todayStr());var h='';h+=navCard;
+var st=growthStats(db,todayStr());var h='';h+=navCard+'<p style="margin:10px 0"><button class="primary" data-askcoach="1" style="width:100%">この分析をもとにAIに相談する</button></p>';
 var pd=window.__period||30;var ps=periodStats(db,pd,todayStr());
 h+='<div class="chips">'+[7,30,90,365].map(function(d){return '<button class="chip '+(pd===d?'on':'')+'" data-period="'+d+'">'+(d===365?'1年':d+'日')+'</button>'}).join('')+'</div>';
 var _buckets=[];var _bn=pd<=30?pd:Math.ceil(pd/7);var _span=pd<=30?1:7;for(var _bi=_bn-1;_bi>=0;_bi--){var _d0=addDays(todayStr(),-_bi*_span);var _cnt=0;db.entries.forEach(function(e){var _off=Math.floor((new Date(todayStr())-new Date(e.date))/864e5);if(_off>=_bi*_span&&_off<(_bi+1)*_span)_cnt++});_buckets.push({label:_d0.slice(5).replace('-','/'),count:_cnt})}
@@ -905,6 +910,7 @@ function showEntry(id){var e=db.entries.find(function(x){return x.id===id});if(!
 function showToast(msg,undoFn){var old=document.getElementById('toast');if(old)old.remove();var t=document.createElement('div');t.id='toast';t.className='toast';t.innerHTML='<span>'+msg+'</span>'+(undoFn?'<button id="toastUndo">元に戻す</button>':'');document.body.appendChild(t);if(undoFn)document.getElementById('toastUndo').onclick=function(){undoFn();t.remove()};setTimeout(function(){if(t.parentNode)t.remove()},5200)}
 function showActionSheet(title,actions){var old=document.getElementById('actionSheet');if(old)old.remove();var w=document.createElement('div');w.id='actionSheet';w.className='sheetwrap';w.innerHTML='<div class="sheet"><h3>'+title+'</h3>'+actions.map(function(a,i){return '<button class="'+(a.danger?'danger':'')+'" data-as="'+i+'" style="width:100%;margin-top:8px">'+a.label+'</button>'}).join('')+'<button class="ghost" data-as="-1" style="width:100%;margin-top:8px">閉じる</button></div>';document.body.appendChild(w);w.addEventListener('click',function(ev){var b=ev.target.closest('[data-as]');if(!b)return;var i=Number(b.dataset.as);w.remove();if(i>=0&&actions[i].fn)actions[i].fn()})}
 function bindCommon(m){
+m.querySelectorAll('[data-askcoach]').forEach(function(b){b.onclick=function(){currentTab='coach';render();var q=document.getElementById('coachQ');if(q){q.value='最近の記録と分析を見て、今の私に合った次の一手を提案してください';q.focus()}}});
 m.querySelectorAll('[data-opensettings]').forEach(function(b){b.onclick=function(){document.getElementById('btnSettings').click()}});
 m.querySelectorAll('[data-night]').forEach(function(b){b.onclick=function(){openSheet('recSheet')}});
 m.querySelectorAll('[data-fabgo]').forEach(function(b){b.onclick=function(){var f=document.getElementById('fab');if(f)f.click()}});
@@ -920,7 +926,7 @@ m.querySelectorAll('[data-structure]').forEach(function(b){b.onclick=async funct
 m.querySelectorAll('[data-adopt]').forEach(function(b){b.onclick=function(){var parts=b.dataset.adopt.split(':');var e=db.entries.find(function(x){return x.id===parts[0]});var sug=e.structured.aiSuggestions[Number(parts[1])];db.tasks.push({id:uid(),text:sug.text,due:'tomorrow',dueDate:addDays(todayStr(),1),done:false,origin:'ai_adopted',rawEntryId:e.id,createdDate:todayStr()});saveDB();alert('明日のタスクに追加しました');render()}});
 var ep=m.querySelector('#btnEnablePI');if(ep)ep.onclick=function(){db.settings.personalAnalysis=true;saveDB();alert('人物分析を有効にしました。次回のAI構造化から特性の仮説が貯まります。いつでも設定から停止できます。');render()};
 m.querySelectorAll('[data-audio]').forEach(function(a){idbGetAudio(a.dataset.audio).then(function(b){if(b)a.src=URL.createObjectURL(b)})});
-m.querySelectorAll('[data-transcribe]').forEach(function(b){b.onclick=async function(){var e=db.entries.find(function(x){return x.id===b.dataset.transcribe});b.disabled=true;b.textContent='文字起こし中…';try{await transcribeEntryAudio(e);await autoStructure(e);alert(e.status==='structured'?'文字起こしとAI分析が完了しました':'文字起こしが完了しました')}catch(err){alert('文字起こしに失敗しました：'+err.message)}render()}});
+m.querySelectorAll('[data-transcribe]').forEach(function(b){b.onclick=async function(){var e=db.entries.find(function(x){return x.id===b.dataset.transcribe});b.disabled=true;b.textContent='文字起こし中…';try{await transcribeEntryAudio(e);await autoStructure(e);showDone(e)}catch(err){alert('文字起こしに失敗しました：'+err.message)}render()}});
 m.querySelectorAll('[data-openentry]').forEach(function(b){var timer=null;b.addEventListener('touchstart',function(){timer=setTimeout(function(){var e=db.entries.find(function(x){return x.id===b.dataset.openentry});if(!e)return;showActionSheet('この記録への操作',[{label:'詳細を開く',fn:function(){window.__openEntry=e.id;render();window.scrollTo(0,0)}},{label:e.excluded?'分析対象に戻す':'分析対象から除外する',fn:function(){e.excluded=!e.excluded;saveDB();render();showToast(e.excluded?'分析対象から外しました':'分析対象に戻しました')}},{label:'削除する',danger:true,fn:function(){if(confirm('この記録と、そこから生まれた関連情報を削除します。よろしいですか？')){cascadeDeleteEntry(db,e.id);saveDB();render();showToast('削除しました')}}}])},560)},{passive:true});['touchend','touchmove','touchcancel'].forEach(function(ev){b.addEventListener(ev,function(){if(timer)clearTimeout(timer)},{passive:true})})});
 m.querySelectorAll('[data-goal-link]').forEach(function(b){b.onclick=function(){var e=db.entries.find(function(x){return x.id===b.dataset.goalLink});var sel=m.querySelector('[data-goal-sel="'+e.id+'"]');if(!sel||!sel.value)return;e.goalIds=e.goalIds||[];if(e.goalIds.indexOf(sel.value)<0)e.goalIds.push(sel.value);saveDB();render()}});
 m.querySelectorAll('[data-goal-unlink]').forEach(function(b){b.onclick=function(ev){ev.preventDefault();var parts=b.dataset.goalUnlink.split(':');var e=db.entries.find(function(x){return x.id===parts[0]});e.goalIds=(e.goalIds||[]).filter(function(id){return id!==parts[1]});saveDB();render()}});
@@ -1016,7 +1022,7 @@ if(!SR)return null;if(recog)return recog;
 recog=new SR();recog.lang='ja-JP';recog.continuous=true;recog.interimResults=true;recog.maxAlternatives=1;
 recog.onresult=function(ev){var interim='';for(var i=ev.resultIndex;i<ev.results.length;i++){var t=ev.results[i][0].transcript;if(ev.results[i].isFinal)recFinal+=t;else interim+=t}
 document.getElementById('recFinal').textContent=recFinal;document.getElementById('recInterim').textContent=interim;
-var bf=document.getElementById('barFinal'),bi=document.getElementById('barInterim');if(bf)bf.textContent=recFinal;if(bi)bi.textContent=interim};
+var bf=document.getElementById('barFinal'),bi=document.getElementById('barInterim');if(bf)bf.textContent=recFinal;if(bi)bi.textContent=interim;pulseLevel()};
 recog.onerror=function(ev){
 if(ev.error==='service-not-allowed'||ev.error==='not-allowed'){srFailed=true;recWanted=false;if(recog)try{recog.stop()}catch(e){}
 if(recording){document.getElementById('barStatus').textContent='音声認識サービスが使えないため、録音モードに切り替えました';startMediaRec()}
@@ -1028,6 +1034,11 @@ return recog;
 }
 
 function startTimer(){if(recTimer)clearInterval(recTimer);recTimer=setInterval(function(){var sec=Math.floor((Date.now()-recStart)/1000);var label=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);document.getElementById('recTime').textContent=label;document.getElementById('barTime').textContent=label},500)}
+var audioCtx=null,analyserNode=null,lvlRAF=null;
+function setLevel(pc){var f=document.getElementById('lvlFill');if(f)f.style.width=Math.max(0,Math.min(100,pc))+'%'}
+function pulseLevel(){setLevel(75);setTimeout(function(){setLevel(15)},200)}
+function startLevelMeter(stream){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audioCtx=new AC();analyserNode=audioCtx.createAnalyser();analyserNode.fftSize=256;audioCtx.createMediaStreamSource(stream).connect(analyserNode);var data=new Uint8Array(analyserNode.frequencyBinCount);var loop=function(){if(!analyserNode)return;analyserNode.getByteTimeDomainData(data);var sum=0;for(var i=0;i<data.length;i++){var v=(data[i]-128)/128;sum+=v*v}setLevel(Math.sqrt(sum/data.length)*280);lvlRAF=requestAnimationFrame(loop)};loop()}catch(e){}}
+function stopLevelMeter(){if(lvlRAF)cancelAnimationFrame(lvlRAF);lvlRAF=null;analyserNode=null;if(audioCtx){try{audioCtx.close()}catch(e){}audioCtx=null}setLevel(0)}
 function startMediaRec(){
 recMode='media';audioChunks=[];
 if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){stopRecUI();alert('この端末では録音も利用できませんでした。マイクの許可を確認してください。テキスト入力欄では、キーボードのマイクボタン（iPhone標準の音声入力）も使えます。');openSheet('recSheet');return}
@@ -1037,11 +1048,12 @@ var mime='';['audio/mp4','audio/webm','audio/ogg'].forEach(function(mt){if(!mime
 mediaRec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
 mediaRec.ondataavailable=function(ev){if(ev.data&&ev.data.size)audioChunks.push(ev.data)};
 mediaRec.onstop=onMediaStopped;
-mediaRec.start(1000);
+mediaRec.start(1000);startLevelMeter(stream);
 document.getElementById('barStatus').textContent='録音モードで録音中（停止するとAIが文字起こしします）';
 }).catch(function(err){stopRecUI();alert('マイクを使えませんでした（'+err.name+'）。Safariの設定でマイク許可を確認してください。テキスト入力欄ではキーボードのマイクボタン（iPhone標準の音声入力）も使えます。');openSheet('recSheet')});
 }
 function onMediaStopped(){
+stopLevelMeter();
 if(mediaStream){mediaStream.getTracks().forEach(function(t){t.stop()});mediaStream=null}
 if(recCancelFlag){recCancelFlag=false;return}
 var type=(mediaRec&&mediaRec.mimeType)||'audio/mp4';
@@ -1051,7 +1063,7 @@ entry.audioId=entry.id;
 db.entries.push(entry);saveDB();
 idbPutAudio(entry.id,blob).then(function(){
 finishToSheet(db.settings.autoProcess?'音声メモとして保存しました。自動処理がONのため、文字起こしと分析を行います。':'音声メモとして保存しました。送信はまだ行われていません。文字起こしと分析は「記録」タブのボタンを押した時だけ実行されます。');
-if(db.settings.autoProcess&&aiConfigured()){transcribeEntryAudio(entry).then(function(){return autoStructure(entry)}).then(function(){alert('文字起こしとAI分析が完了しました。「記録」タブと明日のダッシュボードに反映されています。');currentTab='record';render()}).catch(function(err){alert('音声メモは保存済みです。文字起こしは失敗しました（'+err.message+'）。「記録」タブから再試行できます。');currentTab='record';render()})}
+if(db.settings.autoProcess&&aiConfigured()){transcribeEntryAudio(entry).then(function(){return autoStructure(entry)}).then(function(){currentTab='record';render();showDone(entry)}).catch(function(err){alert('音声メモは保存済みです。文字起こしは失敗しました（'+err.message+'）。「記録」タブから再試行できます。');currentTab='record';render()})}
 else{currentTab='record';render()}
 }).catch(function(){alert('音声の保存に失敗しました');currentTab='record';render()});
 }
@@ -1114,7 +1126,7 @@ function stopRecUI(){recWanted=false;recording=false;if(recTimer)clearInterval(r
 function syncToTextarea(){if(recFinal)document.getElementById('inpText').value=recFinal}
 function finishRec(){if(recMode==='media'&&mediaRec&&mediaRec.state!=='inactive'){recWanted=false;recording=false;if(recTimer)clearInterval(recTimer);document.getElementById('fab').classList.remove('recording');document.getElementById('fab').textContent='🎙';document.getElementById('recBar').classList.remove('open');mediaRec.stop();return}
 stopRecUI();
-if(recFinal&&recFinal.trim()){var e={id:uid(),createdAt:new Date().toISOString(),date:todayStr(),source:'voice',reviewType:'free',rawText:recFinal.trim(),status:'raw',structured:null};db.entries.push(e);saveDB();recFinal='';document.getElementById('inpText').value='';currentTab='record';render();autoStructure(e).then(function(){render()});alert('文字起こしを記録として保存しました。AI接続時は自動で構造化されます。');return}
+if(recFinal&&recFinal.trim()){var e={id:uid(),createdAt:new Date().toISOString(),date:todayStr(),source:'voice',reviewType:'free',rawText:recFinal.trim(),status:'raw',structured:null};db.entries.push(e);saveDB();recFinal='';document.getElementById('inpText').value='';currentTab='record';render();if(db.settings.autoProcess&&aiConfigured()){autoStructure(e).then(function(){render();showDone(e)})}else{showDone(e)}return}
 syncToTextarea();finishToSheet('録音が終わりました。内容を確認・編集して保存してください。')}
 document.getElementById('btnRecStop').onclick=finishRec;
 document.getElementById('btnBarStop').onclick=finishRec;
@@ -1130,9 +1142,17 @@ document.getElementById('fab').onclick=function(){if(recording){finishRec();retu
 document.getElementById('btnCloseRec').onclick=function(){closeSheet('recSheet')};
 function makeEntry(){var text=document.getElementById('inpText').value.trim();if(!text){alert('内容が空です');return null}return {id:uid(),createdAt:new Date().toISOString(),date:todayStr(),source:'voice/text',reviewType:document.getElementById('inpType').value,rawText:text,status:'raw',structured:null}}
 document.getElementById('btnSaveRaw').onclick=function(){var e=makeEntry();if(!e)return;db.entries.push(e);saveDB();document.getElementById('inpText').value='';recFinal='';closeSheet('recSheet');currentTab='record';render();alert('原文を保存しました')};
+var doneEntryId=null;
+function showDone(entry){doneEntryId=entry.id;var t=document.getElementById('doneTitle'),b=document.getElementById('doneBody'),ar=document.getElementById('doneAnalyzeRow');ar.innerHTML='';
+if(entry.status==='structured'&&entry.structured){var o=entryOutputs(db,entry);t.textContent='分析が完了しました';var lines=[];if(o.experiences)lines.push('経験：'+o.experiences+'件');if(o.tasks.length)lines.push('行動（ToDo）：'+o.tasks.length+'件');if(o.decisions.length)lines.push('意思決定：'+o.decisions.length+'件');if(o.principles.length)lines.push('自分の教科書：'+o.principles.length+'件');if(o.traits.length)lines.push('人物理解の根拠：'+o.traits.length+'件');if(o.goals.length)lines.push('つながった目標：'+o.goals.length+'件');b.innerHTML='<p class="small">この記録から <b>'+o.total+'つ</b> の情報がつながりました。</p>'+lines.map(function(x){return '<p style="padding:3px 0">・'+esc(x)+'</p>'}).join('')}
+else{t.textContent='保存しました';b.innerHTML='<p class="small">記録は端末内に保存されています。'+(entry.audioId?'音声も保持されています。':'')+'</p>';if(aiConfigured()&&entry.rawText&&entry.rawText.trim()){ar.innerHTML='<button class="primary" id="btnDoneAnalyze" style="width:100%">AIで分析する（記録のテキストをAIへ送信します）</button>';document.getElementById('btnDoneAnalyze').onclick=async function(){this.disabled=true;this.textContent='AIが分析中…（実際の処理が終わるまでお待ちください）';try{await structureEntry(entry);saveDB();showDone(entry)}catch(err){alert('AI分析に失敗しましたが、記録は保存されています。再試行できます。\n'+err.message);closeSheet('doneSheet');render()}}}}
+openSheet('doneSheet')}
+document.getElementById('btnDoneClose').onclick=function(){closeSheet('doneSheet')};
+document.getElementById('btnDoneActions').onclick=function(){closeSheet('doneSheet');currentTab='today';render();window.scrollTo(0,0)};
+document.getElementById('btnDoneDetail').onclick=function(){closeSheet('doneSheet');currentTab='record';window.__openEntry=doneEntryId;render();window.scrollTo(0,0)};
 document.getElementById('btnSaveAI').onclick=async function(){var e=makeEntry();if(!e)return;db.entries.push(e);saveDB();document.getElementById('inpText').value='';recFinal='';closeSheet('recSheet');currentTab='record';render();
-if(!aiConfigured()){alert('保存しました。AI未接続のため構造化は保留です。設定から接続すると「記録」タブで構造化できます。');return}
-var fresh=db.entries.find(function(x){return x.id===e.id});try{await structureEntry(fresh);alert('構造化が完了しました。明日のダッシュボードに反映されます。')}catch(err){fresh.status='ai_failed';saveDB();alert('AI構造化に失敗しましたが、原文は無事に保存されています。再試行できます。\n'+err.message)}render()};
+if(!aiConfigured()){showDone(e);return}
+var fresh=db.entries.find(function(x){return x.id===e.id});try{await structureEntry(fresh);render();showDone(fresh)}catch(err){fresh.status='ai_failed';saveDB();alert('AI分析に失敗しましたが、原文は無事に保存されています。再試行できます。\n'+err.message);render()}};
 
 /* ---------- Settings ---------- */
 document.getElementById('btnTogglePI').onclick=function(){db.settings.personalAnalysis=!db.settings.personalAnalysis;saveDB();document.getElementById('piStatus').textContent=db.settings.personalAnalysis?'状態：有効（特性の抽出と助言への活用を行います）':'状態：停止中（特性は抽出されず、既存の特性も助言に使われません）';this.textContent=db.settings.personalAnalysis?'人物分析を停止する':'人物分析を再開する';render()};
