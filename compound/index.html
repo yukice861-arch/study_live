@@ -164,10 +164,15 @@ body[data-tab="coach"] #fab{display:none}
 .step{font-size:13.5px;padding:5px 0;border-bottom:1px dashed var(--border);display:flex;justify-content:space-between}
 .step:last-child{border-bottom:none}
 .step b{font-variant-numeric:tabular-nums}
+.card{box-shadow:none;border:1px solid var(--border);border-radius:18px;padding:18px}
+button.primary{min-height:44px}
+.sheet button.primary{min-height:44px}
+details.devset{margin-top:20px;border-top:1px solid var(--border);padding-top:12px}
+details.devset summary{font-weight:700;cursor:pointer;padding:8px 0}
 </style>
 </head>
 <body>
-<header><div><div class="htitle" id="hdrTitle">今日</div><div class="date" id="hdrDate"></div></div><span style="display:flex;gap:2px;align-items:center"><button id="fab" aria-label="音声で記録"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></button></span></header>
+<header><div><div class="htitle" id="hdrTitle">今日</div><div class="date" id="hdrDate"></div></div><span style="display:flex;gap:2px;align-items:center"><button class="iconbtn" id="btnSettings" aria-label="設定"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></svg></button><button id="fab" aria-label="音声で記録"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></button></span></header>
 <main id="main"></main>
 
 <nav class="tabs" id="tabs"></nav>
@@ -177,7 +182,7 @@ body[data-tab="coach"] #fab{display:none}
 <div class="row"><button id="btnBarStop" class="primary">停止して確認</button><button id="btnBarCancel" class="danger">キャンセル</button></div>
 </div>
 
-<div class="sheet" id="editSheet"><div class="row" style="justify-content:space-between"><h3>記録を編集する</h3><button class="ghost" id="btnEditClose">×</button></div><p class="small muted">原文を書き換えます。変更履歴は記録に残ります。分析結果は編集前の内容のままになるため、必要なら再分析してください。</p><textarea id="editText" rows="6" style="margin-top:8px"></textarea><button class="primary" id="btnEditSave" style="width:100%;margin-top:10px">保存する</button></div>
+<div class="sheet" id="editSheet"><div class="row" style="justify-content:space-between"><h3>記録を編集する</h3><button class="ghost" id="btnEditClose">×</button></div><p class="small muted">原文を書き換えます。変更履歴は記録に残ります。分析結果は編集前の内容のままになるため、必要ならもう一度整理してください。</p><textarea id="editText" rows="6" style="margin-top:8px"></textarea><button class="primary" id="btnEditSave" style="width:100%;margin-top:10px">保存する</button></div>
 <div class="sheet" id="taskSheet"><div class="panel"><h3>予定を追加</h3><input id="taskText" type="text" placeholder="何をしますか"><div class="chips" style="margin:10px 0"><button class="chip on" id="taskDueToday">今日</button><button class="chip" id="taskDueTomorrow">明日</button></div><div class="row"><button class="primary" id="btnTaskSave">追加する</button><button class="ghost" id="btnTaskClose">閉じる</button></div></div></div>
 <div class="sheet" id="doneSheet"><div class="panel"><h3 id="doneTitle">保存しました</h3><div id="doneBody"></div><div id="doneAnalyzeRow" style="margin-top:10px"></div><div class="row" id="doneActionsRow" style="margin-top:12px"><button class="primary" id="btnDoneActions">今日の行動を見る</button><button id="btnDoneDetail">記録の詳細</button><button class="ghost" id="btnDoneClose">閉じる</button></div></div></div>
 
@@ -226,8 +231,8 @@ body[data-tab="coach"] #fab{display:none}
 <div class="sheet" id="settingsSheet">
   <div class="panel">
     <h3>設定・データ</h3>
-    <p class="small" id="versionLine">COMPOUND バージョン 20.0（ビルド 31）</p>
-    <label>AIプロバイダ（分析に使う実AI）</label>
+    <p class="small" id="versionLine">COMPOUND バージョン 30.0（ビルド 32）</p>
+    <details class="devset"><summary>開発者設定（AI接続の詳細）</summary><p class="small muted" style="margin:6px 0">通常の利用では変更不要です。AIの接続先や動作確認はここで行います。</p><label>AIプロバイダ（分析に使う実AI）</label>
     <select id="setProvider"><option value="">未接続（記録・閲覧・タスクは使えます）</option><option value="gemini">Google Gemini（無料枠）</option><option value="groq">Groq（無料枠）</option></select>
     <label>APIキー（端末内にのみ保存。書き出しには含まれません）</label>
     <input id="setKey" type="password" placeholder="APIキー" autocomplete="off">
@@ -235,14 +240,14 @@ body[data-tab="coach"] #fab{display:none}
     <input id="setModel" type="text">
     <p class="muted">注意：Gemini無料枠では送信内容がGoogleの製品改善に利用され、人間が閲覧する場合があると規約にあります。機密性の高い内容には使わないか、プロバイダの条件を確認してください。AIへ送られるのは次の場合だけです（自動処理を有効にした場合を除き、すべて、あなたがボタンを押した時だけ）：①記録のAI分析＝その記録の文章 ②音声の文字起こし＝その音声データ ③AIコーチへの相談＝質問と、関連する過去の記録・特性・教科書の抜粋 ④週次レビュー＝直近7日の記録 ⑤接続テスト＝固定の短い文。何をいつ送ったかは下の「AI送信ログ」で確認できます（ログに本文は保存しません）。</p>
     <div class="row" style="margin-top:10px"><button id="btnSaveSettings" class="primary">保存</button><button id="btnTestAI">接続テスト</button></div>
-    <p class="small" id="testResult"></p>
-<h3 style="margin-top:20px">自動処理（任意・初期OFF）</h3><label class="row" style="gap:8px;align-items:center"><input id="setAutoProcess" type="checkbox" style="width:20px;height:20px"> 録音後の自動文字起こし・自動分析を有効にする</label><p class="small">ONにした場合だけ、新しく録音した音声メモが自動で送信されます。送信先：上で選んだAIプロバイダ。対象：その音声メモと文字起こし結果。目的：文字起こしとAI分析。いつでもここでOFFに戻せます。OFFの間は、ボタンを押した時だけ送信されます。</p><label>明日に使える時間の上限（分・資源配分の計算に使用）</label>
-<input id="setCapacity" type="number" min="30" max="720" step="10">
-<div style="margin-top:16px"><h3 style="font-size:15px">先読み支援の強さ</h3><p class="small muted" style="margin-top:2px">ホームに先読みの支援（過去の経験の再提示など）をどれだけ出すか。控えめにすると、夜の振り返り以外は出しません。</p><div class="row" style="margin-top:8px"><button class="ghost" data-antlevel="low">控えめ</button><button class="ghost" data-antlevel="standard">標準</button><button class="ghost" data-antlevel="high">しっかり</button></div></div>
-<h3 style="margin-top:20px">実AI評価（任意）</h3>
+    <p class="small" id="testResult"></p><h3 style="margin-top:20px">実AI評価（任意）</h3>
 <p class="small">COMPOUNDのAI理解力を、あなたの接続済みAIで試します。評価用の例文14件だけを送信し、あなたの記録は送信しません。結果はこの端末内にだけ保存されます（バックアップには含まれません）。無料枠の利用量を14回分使います。</p>
 <button class="ghost" id="btnRunEval" style="width:100%;margin-top:6px">評価を実行する（14件）</button>
 <div id="evalOut" class="small" style="margin-top:8px"></div>
+</details>
+<h3 style="margin-top:20px">自動処理（任意・初期OFF）</h3><label class="row" style="gap:8px;align-items:center"><input id="setAutoProcess" type="checkbox" style="width:20px;height:20px"> 録音後の自動文字起こし・自動分析を有効にする</label><p class="small">ONにした場合だけ、新しく録音した音声メモが自動で送信されます。送信先：上で選んだAIプロバイダ。対象：その音声メモと文字起こし結果。目的：文字起こしとAI分析。いつでもここでOFFに戻せます。OFFの間は、ボタンを押した時だけ送信されます。</p><label>明日に使える時間の上限（分・資源配分の計算に使用）</label>
+<input id="setCapacity" type="number" min="30" max="720" step="10">
+<div style="margin-top:16px"><h3 style="font-size:15px">先読み支援の強さ</h3><p class="small muted" style="margin-top:2px">ホームに先読みの支援（過去の経験の再提示など）をどれだけ出すか。控えめにすると、夜の振り返り以外は出しません。</p><div class="row" style="margin-top:8px"><button class="ghost" data-antlevel="low">控えめ</button><button class="ghost" data-antlevel="standard">標準</button><button class="ghost" data-antlevel="high">しっかり</button></div></div>
 <h3 style="margin-top:20px">AI送信ログ（直近20件・本文は保存していません）</h3>
 <div id="sendLogView" class="small"></div>
 <h3 style="margin-top:20px">外部データ連携（できること・できないこと）</h3>
@@ -336,7 +341,7 @@ var carried=openTasks.filter(function(t){return (t.dueDate&&t.dueDate<yesterday)
 var verifs=[];
 db.entries.forEach(function(e){if(e.structured&&e.date<today){(e.structured.verifications||[]).forEach(function(v){verifs.push({text:v,entryId:e.id,date:e.date})})}});
 var doneEval={};db.evaluations.forEach(function(ev){if(ev.targetType==='verification')doneEval[ev.targetText]=1});
-verifs=verifs.filter(function(v){return!doneEval[v.text]}).filter(function(v){return!(/(測定|観測)/.test(v.text)&&/効果/.test(v.text))}).slice(-5);
+verifs=verifs.filter(function(v){return!doneEval[v.text]}).filter(function(v){return!isObservationCheck(v.text)}).slice(-5);
 var mistakes=[];
 db.entries.forEach(function(e){if(e.structured)e.structured.experiences.forEach(function(x){if(x.kind==='mistake')mistakes.push({text:x.text,entryId:e.id,date:e.date,category:x.category||''})})});
 var recentMistakes=mistakes.slice(-3).reverse();
@@ -490,6 +495,7 @@ var cands=rankedCandidates(db,t.text,6);
 var order={advice:0,success:1,mistake:2};
 for(var i=0;i<cands.length;i++){var e=cands[i].e;if(!e.structured)continue;var exps=(e.structured.experiences||[]).filter(function(x){return order[x.kind]!==undefined});if(!exps.length)continue;exps.sort(function(a,b){return order[a.kind]-order[b.kind]});return {kind:'recall',taskText:t.text,expKind:exps[0].kind,expText:exps[0].text,entryId:e.id,date:e.date}}}
 return null}
+function isObservationCheck(t){if(!t)return false;return /(測定|観測)/.test(t)&&/(効果|改善|変化|役立|減|増|眠気|疲れ|集中)/.test(t)}
 function goalGapCandidate(db,today){
 var since=addDays(today,-14);
 var goals=(db.goals||[]).filter(function(g){return g.status==='active'});
@@ -778,7 +784,7 @@ entry.appliedOps=ops;
 
 /* ---------- Rendering ---------- */
 var TABS=[['today','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>','今日'],['record','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg>','ライフログ'],['self','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.4-3.8 4.4-5.4 7.5-5.4s6.1 1.6 7.5 5.4"/></svg>','自分']];
-function renderTabs(){var _fb=document.getElementById('fab');var _parts=TABS.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(currentTab===t[0]?'active':'')+'"><span class="ic">'+t[1]+'</span>'+t[2]+'</button>'});_parts.splice(2,0,'<span class="tabslot" id="fabSlot"></span>');_parts.push('<button id="btnSettings"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></svg></span>設定</button>');document.getElementById('tabs').innerHTML=_parts.join('');var _slot=document.getElementById('fabSlot');if(_slot&&_fb)_slot.appendChild(_fb);var _stb=document.querySelector('#tabs #btnSettings');if(_stb)_stb.onclick=function(){refreshAntLevel();var _ps=document.getElementById('piStatus');if(_ps)_ps.textContent=db.settings.personalAnalysis?'状態：有効':'状態：停止中（特性は抽出されず、既存の特性も助言に使われません）';openSheet('settingsSheet')};
+function renderTabs(){var _fb=document.getElementById('fab');var _parts=TABS.map(function(t){return '<button data-tab="'+t[0]+'" class="'+(currentTab===t[0]?'active':'')+'"><span class="ic">'+t[1]+'</span>'+t[2]+'</button>'});_parts.splice(2,0,'<span class="tabslot" id="fabSlot"></span>');_parts.push('<span class="tabslot" aria-hidden="true"></span>');document.getElementById('tabs').innerHTML=_parts.join('');var _slot=document.getElementById('fabSlot');if(_slot&&_fb)_slot.appendChild(_fb);
 document.querySelectorAll('#tabs button[data-tab]').forEach(function(b){b.onclick=function(){currentTab=b.dataset.tab;render()}})}
 function fmtDate(iso){if(!iso)return '';var d=new Date(iso+'T00:00:00');if(isNaN(d))return iso;return (d.getMonth()+1)+'月'+d.getDate()+'日（'+'日月火水木金土'[d.getDay()]+'）'}
 function entryLink(id){return id?' <button class="ghost" data-entry="'+id+'">原文</button>':''}
@@ -839,7 +845,7 @@ tmTasks.forEach(function(t){h+=trow(t,'明日')});
 h+='</div>'}
 // ヒントは最大1件：睡眠からの具体的提案 > 気づき > 検証待ち
 var hint='';
-if(lastSleep&&lastSleep<6&&!window.__sugSkip&&!db.tasks.some(function(t){return t.dueDate===T&&/就寝/.test(t.text)})){hint='<div class="card"><p class="small">睡眠からの提案（記録された睡眠時間にもとづきます）</p><p style="margin-top:2px">最近の睡眠は約'+lastSleep+'時間でした。今夜は就寝を30分早めてみませんか？</p><div class="row" style="margin-top:8px"><button data-suggest-task="今夜は就寝を30分早める">取り入れる</button><button class="ghost" data-suggest-skip="1">今回は見送る</button></div></div>'}
+if(lastSleep&&lastSleep<6&&!window.__sugSkip&&!db.tasks.some(function(t){return t.dueDate===T&&/就寝/.test(t.text)})){hint='<div class="card"><p class="small">睡眠について</p><p style="margin-top:2px">最近の睡眠は約'+lastSleep+'時間でした。今夜は就寝を30分早めてみませんか？</p><div class="row" style="margin-top:8px"><button data-suggest-task="今夜は就寝を30分早める">取り入れる</button><button class="ghost" data-suggest-skip="1">今回は見送る</button></div></div>'}
 if(!hint){var _sup=[];var _mute=db.supportMute||{};
 function _muted(k){return _mute[k]&&_mute[k]>=T}
 var _rec=anticipationRecall(db,T);
@@ -879,12 +885,12 @@ var icn=cat==='learn'?LOG_ICONS.learn:(cat==='work'?LOG_ICONS.work:(cat==='life'
 var conn=entryConnNote(e);
 var s='';
 if(e.date!==window.__lastLogDate){window.__lastLogDate=e.date;s+='<p class="logdate">'+fmtDate(e.date)+'</p>'}
-s+='<button class="tl-row" data-openentry="'+e.id+'"><span class="logtic">'+icn+'</span><span class="tl-main"><span class="tl-title">'+esc(headline)+'</span>'+(conn?'<span class="tl-sum">'+esc(conn)+'</span>':'')+(e.suspect?'<span class="tl-sum" style="color:#b45309">音声認識の誤りの可能性があります</span>':'')+'<span class="tl-meta">'+(e.reviewType==='night'?'夜の振り返り':(e.reviewType==='coach'?'AI相談':'記録'))+(e.status==='structured'?' ・ 分析済み':(e.status==='audio'?' ・ 音声メモ':(e.status==='ai_failed'?' ・ AI失敗（原文は無事）':'')))+'</span></span><span class="chev">›</span></button>';
+s+='<button class="tl-row" data-openentry="'+e.id+'"><span class="logtic">'+icn+'</span><span class="tl-main"><span class="tl-title">'+esc(headline)+'</span>'+(conn?'<span class="tl-sum">'+esc(conn)+'</span>':'')+(e.suspect?'<span class="tl-sum" style="color:#b45309">音声認識の誤りの可能性があります</span>':'')+'<span class="tl-meta">'+(e.reviewType==='night'?'夜の振り返り':(e.reviewType==='coach'?'AI相談':'記録'))+(e.status==='structured'?' ・ 整理済み':(e.status==='audio'?' ・ 音声メモ':(e.status==='ai_failed'?' ・ AI失敗（原文は無事）':'')))+'</span></span><span class="chev">›</span></button>';
 if(window.__openEntry!==e.id)return s;
 s+='<div class="card">';
 if(e.status==='audio')s+='<p class="small">🎙 音声メモ（'+(e.durationSec||0)+'秒）</p><audio controls data-audio="'+e.id+'" style="width:100%"></audio>'+(aiConfigured()?'<div class="row" style="margin-top:8px"><button data-transcribe="'+e.id+'">AIで文字起こし＋分析する</button></div><p class="small">このボタンで、音声の送信（文字起こし）と結果テキストの送信（AI分析）の2回が実行されます</p>':'<p class="muted">文字起こしにはAI接続が必要です。設定でGroqまたはGeminiの無料キーを入れると、この音声を後から文字起こしできます。</p>');
 s+='<details><summary>詳細（原文・操作）</summary><p class="small">'+esc(e.rawText)+'</p><p style="margin-top:6px"><button class="ghost" data-editentry="'+e.id+'">原文を編集する</button> <button class="ghost" data-exclude="'+e.id+'">'+(e.excluded?'分析対象に戻す':'分析対象から除外する')+'</button></p></details>';
-if(e.staleAnalysis)s+='<div class="card"><p class="small" style="color:#b45309">原文が編集されました。分析結果は編集前の内容です。「AI分析する」から再分析できます。</p></div>';
+if(e.staleAnalysis)s+='<div class="card"><p class="small" style="color:#b45309">原文が編集されました。分析結果は編集前の内容です。「整理する」からもう一度整理できます。</p></div>';
 if(e.suspect)s+='<div class="card"><p class="small" style="color:#b45309">この記録は音声認識の誤りの可能性があります。分析には使われていません。</p><div class="row" style="margin-top:6px"><button class="ghost" data-unsuspect="'+e.id+'">問題ありません（分析に使う）</button><button class="ghost" data-delentry="'+e.id+'">この記録を削除する</button></div></div>';
 if(e.structured&&e.structured.needs&&e.structured.needs.length)s+='<p class="small">この記録で求めていた対応（AI推定）：'+e.structured.needs.map(function(n){return '<span class="tag ai">'+esc(NEED_LABELS[n]||n)+'</span>'}).join('')+'</p>';
 if(e.status==='structured'&&e.structured){var _eo=entryOutputs(db,e);if(_eo&&_eo.total>0){s+='<div class="card" style="background:var(--accent-soft)"><h3>この記録から '+_eo.total+' つの情報がつながりました</h3><p class="small">経験 '+_eo.experiences+'件'+(_eo.tasks.length?' ・ 行動（ToDo） '+_eo.tasks.length+'件':'')+(_eo.decisions.length?' ・ 意思決定 '+_eo.decisions.length+'件':'')+(_eo.principles.length?' ・ 教科書（仮説） '+_eo.principles.length+'件':'')+(_eo.traits.length?' ・ 人物理解の根拠 '+_eo.traits.length+'件':'')+(_eo.goals.length?' ・ 関連目標 '+_eo.goals.length+'件':'')+'</p>'+(_eo.tasks.length?_eo.tasks.map(function(x){return '<p class="small">◯ 予定：'+esc(x.text)+'（'+esc(x.dueDate||'')+(x.done?'・完了':'')+'）</p>'}).join(''):'')+'<div class="row">'+(_eo.principles.length?'<button class="ghost" data-goto="knowledge">教科書を見る</button>':'')+(_eo.traits.length?'<button class="ghost" data-goto="self">人物理解を見る</button>':'')+(_eo.tasks.length?'<button class="ghost" data-goto="today">行動を見る</button>':'')+'</div>'+((db.goals||[]).length?'<div style="margin-top:8px"><div class="small">目標への接続（根拠がある場合だけ、あなたが付け外しできます）</div>'+_eo.goals.map(function(g){return '<span class="chip">'+esc(g.title)+' <a href="#" data-goal-unlink="'+e.id+':'+g.id+'">×</a></span> '}).join('')+'<div class="row" style="margin-top:6px"><select data-goal-sel="'+e.id+'">'+(db.goals||[]).filter(function(g){return (e.goalIds||[]).indexOf(g.id)<0}).map(function(g){return '<option value="'+g.id+'">'+esc(g.title)+'</option>'}).join('')+'</select><button class="ghost" data-goal-link="'+e.id+'">目標に関連付ける</button></div></div>':'')+'</div>'}
@@ -919,12 +925,12 @@ var h='<section style="padding:10px 2px 2px"><h2 style="font-size:24px">自分�
 var disc=null;
 var tr=(db.traits||[]).filter(function(t){return t.kind==='supported'||t.kind==='confirmed'}).slice(-1)[0];
 var pats=[];try{pats=detectPatterns(db)}catch(e){}
-if(tr)disc={text:tr.text,sub:'根拠の記録 '+((tr.evidenceIds||[]).length)+'件から見えてきた特性（'+(tr.kind==='confirmed'?'あなたが確認済み':'仮説')+'）',ev:(tr.evidenceIds||[])[0]};
-else if(pats.length)disc={text:pats[0].text,sub:'最近の記録から見つかった仮説です（支持 '+pats[0].support+'件／反例 '+pats[0].counter+'件）',ev:null};
+if(tr)disc={text:tr.text,sub:(tr.kind==='confirmed'?'あなたが認めた特徴です':'何度か記録に表れた傾向です'),ev:(tr.evidenceIds||[])[0]};
+else if(pats.length)disc={text:pats[0].text,sub:'最近の記録から見えた傾向です',ev:null};
 else{var pv=(db.principles||[]).filter(function(x){return x.status==='実証済み'})[0];if(pv)disc={text:pv.text,sub:'あなたに合っていた方法として確認されています',ev:(pv.evidenceEntryIds||[])[0]}}
-h+='<div class="card" style="margin-top:12px"><p class="small">最近の発見</p>';
+h+='<div class="card" style="margin-top:12px"><p class="small">最近の気づき</p>';
 if(disc){h+='<p style="font-size:19px;font-weight:700;line-height:1.5;margin-top:4px">'+esc(disc.text)+'</p><p class="small" style="margin-top:4px">'+esc(disc.sub)+'</p>'+(disc.ev?'<p style="margin-top:8px"><button class="ghost" data-openlog="'+disc.ev+'">関連する記録を見る ›</button></p>':'')}
-else h+='<p class="muted" style="margin-top:4px">記録が増えると、ここに発見が表示されます。</p>';
+else h+='<p class="muted" style="margin-top:4px">記録が増えると、ここに気づきが表示されます。</p>';
 h+='</div>';
 var goals=(db.goals||[]).filter(function(g){return g.status!=='完了'});
 var exps=(db.experiments||[]).filter(function(x){return x.status==='実施中'});
@@ -932,13 +938,13 @@ h+='<h3 style="margin:18px 0 6px">取り組んでいること</h3>';
 if(goals.length||exps.length){goals.slice(0,3).forEach(function(g){h+='<button class="tl-row" data-goto="growth"><span class="tl-main"><span class="tl-title">'+esc(g.title)+'</span><span class="tl-meta">目標</span></span><span class="chev">›</span></button>'});
 exps.slice(0,2).forEach(function(x){h+='<button class="tl-row" data-goto="growth"><span class="tl-main"><span class="tl-title">'+esc(x.title||x.hypothesis||'改善実験')+'</span><span class="tl-meta">改善実験を実施中</span></span><span class="chev">›</span></button>'})}
 else h+='<p class="muted">まだ目標や実験はありません。記録が増えると、ここに提案されます。</p>';
-h+='<h3 style="margin:18px 0 6px">これから見つけていくこと</h3><div class="card" style="padding:4px 14px">';
-h+='<button class="navrow" data-selfmode="dna">自分の強みと特性 <span class="chev">›</span></button>';
+h+='<h3 style="margin:18px 0 6px">もっと知る</h3><div class="card" style="padding:4px 14px">';
+h+='<button class="navrow" data-selfmode="dna">あなたの特徴 <span class="chev">›</span></button>';
 h+='<button class="navrow" data-selfmode="master">大切にしていること <span class="chev">›</span></button>';
-h+='<button class="navrow" data-goto="knowledge">自分に合った方法（教科書） <span class="chev">›</span></button>';
+h+='<button class="navrow" data-goto="knowledge">あなたに合った方法 <span class="chev">›</span></button>';
 h+='</div>';
 h+='<h3 style="margin:18px 0 6px">詳しく見る</h3><div class="card" style="padding:4px 14px">';
-h+='<button class="navrow" data-goto="growth">目標・実験・意思決定・時間 <span class="chev">›</span></button>';
+h+='<button class="navrow" data-goto="growth">目標と計画 <span class="chev">›</span></button>';
 h+='<button class="navrow" data-goto="knowledge">教科書 <span class="chev">›</span></button>';
 h+='<button class="navrow" data-opensettings="1">設定・データ <span class="chev">›</span></button>';
 h+='</div><p class="small" style="margin-top:12px">記録を重ねながら、少しずつ理解を深めます。</p>';
@@ -946,21 +952,21 @@ return h}
 function viewSelfFull(){
 if(window.__selfMode==='master'){return '<button class="ghost" data-selfmode="main">‹ 自分に戻る</button>'+masterCardHTML()+((db.masterHistory&&db.masterHistory.length)?'<div class="card"><h3>変更履歴（古い情報との矛盾をここで確認できます）</h3>'+db.masterHistory.slice(-5).reverse().map(function(x){return '<p class="small">'+esc(x.date)+' '+esc(x.field)+'：<br>旧「'+esc(x.from)+'」→ 新「'+esc(x.to)+'」</p>'}).join('')+'</div>':'')}
 if(!db.settings.personalAnalysis){
-return '<div class="hero"><h2>Personal DNA</h2><p class="display">まだ、あなたのことは何も決めつけていません</p><p class="muted">3分の音声面談と日々の記録から、強み・価値観・発揮できる条件を、根拠と一緒に少しずつ理解していきます。架空の特性は表示しません。</p><p style="margin-top:12px"><button class="primary" id="btnStartInterview">AI面談をはじめる</button></p></div><button class="navlink" data-selfmode="master"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg></span>基本情報を自分で入力・編集する<span class="arr">›</span></button>'+'<div class="card"><h3>自己理解（Personal Intelligence）</h3><p>記録からあなたの特性・傾向をAIが少しずつ理解し、助言に活かす機能です。</p><p class="small">・特性は一度の発言では断定せず「仮説」として貯め、複数の記録と本人の確認で育てます<br>・根拠となった記録はいつでも確認でき、同意・修正・否定・削除ができます<br>・否定した特性は以後一切使われません<br>・分析データは端末内にのみ保存され、外部送信はAI分析の時にあなたが選んだ記録だけです</p><button id="btnEnablePI" class="primary" style="margin-top:10px">内容を理解して、人物分析を有効にする</button></div>'}
+return '<div class="hero"><h2>あなたの取扱説明書</h2><p class="display">まだ、あなたのことは何も決めつけていません</p><p class="muted">3分の音声面談と日々の記録から、強み・価値観・発揮できる条件を、根拠と一緒に少しずつ理解していきます。架空の特性は表示しません。</p><p style="margin-top:12px"><button class="primary" id="btnStartInterview">AI面談をはじめる</button></p></div><button class="navlink" data-selfmode="master"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg></span>基本情報を自分で入力・編集する<span class="arr">›</span></button>'+'<div class="card"><h3>自己理解（Personal Intelligence）</h3><p>記録からあなたの特性・傾向をAIが少しずつ理解し、助言に活かす機能です。</p><p class="small">・特性は一度の発言では断定せず「仮説」として貯め、複数の記録と本人の確認で育てます<br>・根拠となった記録はいつでも確認でき、同意・修正・否定・削除ができます<br>・否定した特性は以後一切使われません<br>・分析データは端末内にのみ保存され、外部送信はAI分析の時にあなたが選んだ記録だけです</p><button id="btnEnablePI" class="primary" style="margin-top:10px">内容を理解して、人物分析を有効にする</button></div>'}
 var atAll=activeTraits(db);
 var dnaStr=atAll.filter(function(t){return t.kind==='confirmed'||t.kind==='supported'});
 var dnaRecent=atAll.slice().sort(function(a,b){var da=(a.history&&a.history.length)?a.history[a.history.length-1].date:'';var db2=(b.history&&b.history.length)?b.history[b.history.length-1].date:'';return da<db2?1:-1}).slice(0,3);
 var bnD=rankBottlenecks(db);
-var h='<div class="hero"><h2>Personal DNA</h2><p class="display">'+(db.master.vision?esc(db.master.vision):'あなたの自己理解の現在地')+'</p><p class="muted">固定的な診断ではなく、記録とともに更新される仮説の集まりです。根拠・反例・あなたの確認は各項目の詳細で見られます。</p></div>';
-h+='<div class="card"><h2>DNAサマリー</h2><p class="small"><b>強み（複数回観測・確認済み）：</b>'+(dnaStr.length?dnaStr.map(function(t){return esc(t.text)}).join('／'):'まだ根拠が不足しています')+'</p><p class="small"><b>現在の課題：</b>'+(bnD.length?esc(bnD[0].label):'特定できる課題はまだありません')+'</p><p class="small"><b>価値観：</b>'+(db.master.values?esc(db.master.values):'未設定（面談で聞かせてください）')+'</p><p class="small"><b>能力を発揮する条件：</b>'+(detectPatterns(db).length?esc(detectPatterns(db)[0].text):'まだ傾向が見つかっていません')+'</p><p class="small"><b>最近発見された自己理解：</b>'+(dnaRecent.length?dnaRecent.map(function(t){return esc(t.text)}).join('／'):'まだありません')+'</p>'+(!atAll.length?'<p style="margin-top:8px">特性はまだ何も表示しません（架空の特性は作りません）。<button class="primary" id="btnStartInterview2" style="margin-top:6px">AI面談で自己理解を始める</button></p>':'')+'</div>';
+var h='<div class="hero"><h2>あなたの取扱説明書</h2><p class="display">'+(db.master.vision?esc(db.master.vision):'あなたの自己理解の現在地')+'</p><p class="muted">決めつけではなく、記録とともに少しずつ更新されます。詳しい根拠は下の各項目で確認できます。</p></div>';
+h+='<div class="card"><h2>あなたについて分かったこと</h2><p class="small"><b>あなたの強み：</b>'+(dnaStr.length?dnaStr.map(function(t){return esc(t.text)}).join('／'):'まだ分かっていません')+'</p><p class="small"><b>現在の課題：</b>'+(bnD.length?esc(bnD[0].label):'特定できる課題はまだありません')+'</p><p class="small"><b>価値観：</b>'+(db.master.values?esc(db.master.values):'未設定（面談で聞かせてください）')+'</p><p class="small"><b>能力を発揮する条件：</b>'+(detectPatterns(db).length?esc(detectPatterns(db)[0].text):'まだ傾向が見つかっていません')+'</p><p class="small"><b>最近発見された自己理解：</b>'+(dnaRecent.length?dnaRecent.map(function(t){return esc(t.text)}).join('／'):'まだありません')+'</p>'+(!atAll.length?'<p style="margin-top:8px">特性はまだ何も表示しません（架空の特性は作りません）。<button class="primary" id="btnStartInterview2" style="margin-top:6px">AI面談で自己理解を始める</button></p>':'')+'</div>';
 h+='<button class="navlink" data-selfmode="master"><span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg></span>基本情報の確認・編集<span class="arr">›</span></button>';
-h+='<div class="card"><h3>特性の詳細（根拠・反例・確認）</h3><p class="muted">各特性は根拠となった記録と一緒に確認でき、同意・修正・否定ができます。</p></div>';
+h+='<div class="card"><h3>特徴の一つひとつ</h3><p class="muted">もとになった記録と一緒に確認でき、違うと思えば直したり消したりできます。</p></div>';
 function traitCard(t){return '<div style="padding:8px 0 8px 10px;border-bottom:1px solid var(--border);border-left:3px solid '+(t.kind==='confirmed'?'var(--good)':(t.kind==='supported'?'var(--accent)':'var(--border)'))+'"><span class="tag">'+esc(TRAIT_CATS[t.category])+'</span><span class="tag hyp">'+traitKindLabel(t)+'・確からしさ'+t.confidence+'</span><br>'+esc(t.text)+'<br><span class="muted">根拠 '+t.evidenceIds.length+'件（初回 '+t.firstSeen+'／最終 '+t.lastSeen+'）</span> '+t.evidenceIds.map(function(id){return entryLink(id)}).join('')+'<br><button class="ghost" data-tagree="'+t.id+'">合っている</button><button class="ghost" data-tcorrect="'+t.id+'">修正する</button><button class="ghost" data-tdeny="'+t.id+'">違う（今後使わない）</button><button class="ghost" data-tdelete="'+t.id+'">削除</button></div>'}
 var strengths=activeTraits(db).filter(function(t){return t.category==='C'});
 var others=activeTraits(db).filter(function(t){return t.category!=='C'});
 if(strengths.length)h+='<div class="card"><h2>強み（能力）</h2>'+strengths.map(traitCard).join('')+'</div>';
 if(others.length)h+='<div class="card"><h2>特性・傾向</h2>'+others.map(traitCard).join('')+'</div>';
-if(!activeTraits(db).length)h+='<p class="empty">まだ特性の仮説がありません。記録をAI分析すると、ここに少しずつ貯まります（1回の記録では断定しません）。</p>';
+if(!activeTraits(db).length)h+='<p class="empty">まだ特性の仮説がありません。記録を整理すると、ここに少しずつ貯まります（1回の記録では断定しません）。</p>';
 var gapsSP=selfPerceptionGaps(db);
 if(gapsSP.length)h+='<div class="card"><h2>自己認識と観測の違い（視点の提供）</h2>'+gapsSP.map(function(g){return '<p style="padding:6px 0">あなたが述べた自己認識：'+esc(g.stated.text)+'<br>記録から観測された傾向：'+esc(g.observed.text)+'<br><span class="muted">'+esc(g.note)+'</span></p>'}).join('')+'</div>';
 var pats=detectPatterns(db);
@@ -1012,7 +1018,7 @@ return h;
 function viewKnowledge(){
 var byCat={};db.principles.forEach(function(p){(byCat[p.category]=byCat[p.category]||[]).push(p)});
 var cats=Object.keys(byCat);var h='<div class="card"><h3>自分の教科書</h3><p class="muted">1回の経験から出た「仮説」と、検証を重ねた「行動原則」を区別して蓄積します。</p></div>';
-if(!cats.length)h+='<p class="empty">まだ知識がありません。記録をAI分析すると、学びがここに貯まります。</p>';
+if(!cats.length)h+='<p class="empty">まだ知識がありません。記録を整理すると、学びがここに貯まります。</p>';
 h+=cats.map(function(c){return '<div class="card"><h2>'+esc(c)+'の教科書</h2><ul class="clean">'+byCat[c].map(function(p){return '<li><span class="tag '+(p.status==='実証済み'?'ai':'hyp')+'">'+p.status+'</span>'+esc(p.text)+' <span class="muted">根拠 '+p.evidenceEntryIds.length+'件</span></li>'}).join('')+'</ul></div>'}).join('');
 var adv=[];db.entries.forEach(function(e){if(e.structured)e.structured.experiences.forEach(function(x){if(x.kind==='advice'||x.kind==='feedback')adv.push({text:x.text,date:e.date,entryId:e.id})})});
 if(adv.length)h+='<div class="card"><h2>アドバイス・指摘の蓄積</h2><ul class="clean">'+adv.slice().reverse().map(function(a){return '<li><b>'+esc(a.date)+'</b> '+esc(a.text)+entryLink(a.entryId)+'</li>'}).join('')+'</ul></div>';
